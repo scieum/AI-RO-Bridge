@@ -77,7 +77,7 @@ function Trend({ data, sid, onPaste }: { data: Data; sid: string; onPaste: () =>
           : !points.length ? <p className="body-sm">강원아이로 평가 결과가 없어요</p>
           : <Plot values={points.map(p => p.r.rate)} labels={points.map(p => `${p.a.unit.length > 8 ? `${p.a.unit.slice(0, 8)}…` : p.a.unit}${p.many ? ` ${p.r.round}차` : ''}`)} top={100} bottom={0} height={160} fmt={v => `${v}%`} ticks={[0, 50, 100]} />}
       </div>
-      <p className="caption muted" style={{ marginTop: 8 }}>{count === 1 ? '2회 이상이면 선으로 이어져요' : '점과 숫자는 실제 결과예요 · 앞으로의 값은 그리지 않아요'}</p>
+      <p className="caption muted" style={{ marginTop: 8 }}>{count === 1 ? '2회 이상이면 선으로 이어져요' : '점과 숫자는 실제 결과예요\n앞으로의 값은 그리지 않아요'}</p>
     </div>
   );
 }
@@ -92,7 +92,7 @@ function GapCells({ data, sid }: { data: Data; sid: string }) {
       <p className="desc">최근 시험 등급으로 본 수능최저 차이예요</p>
       <div style={{ marginTop: 16 }}>
         {!mock ? <div className="stack"><p className="body-sm">모의고사 등급표가 없어요</p><button className="btn" onClick={() => nav('/input?kind=mock')}>등급표 붙여넣기</button></div>
-          : !rows.length ? <div className="stack"><p className="body-sm">목표 전형 기준이 없어요</p><button className="btn block" onClick={() => nav('/input?kind=target')}>기준 입력</button></div>
+          : !rows.length ? <div className="stack"><p className="body-sm">목표 전형 기준이 없어요</p><button className="btn block" onClick={() => nav('/criteria?from=student')}>기준 입력</button></div>
           : <>
             {rows.length > 3 && <p className="caption muted">목표 전형 {rows.length}개 중 3개만 보여요</p>}
             <div className="cells">
@@ -205,7 +205,7 @@ export function Student() {
               </li>
             ))}
           </ol> : <div className="card stack"><p className="body-sm">아직 남긴 처방이 없어요</p><p className="caption muted">상담카드에서 처방 단원을 남기면 다음 평가 뒤 변화가 여기 보여요</p></div>}
-          <p className="caption muted" style={{ marginTop: 12 }}>처방은 상담카드에서 남겨요 · 이 기기에만 저장돼요</p>
+          <p className="caption muted" style={{ marginTop: 12 }}>처방은 상담카드에서 남겨요{'\n'}이 기기에만 저장돼요</p>
         </div>
       </div></section>
 

@@ -11,6 +11,9 @@ import { DataPanel } from './screens/DataPanel';
 import { Pending } from './screens/Pending';
 import { Minimum } from './screens/Minimum';
 import { Student } from './screens/Student';
+import { Input } from './screens/Input';
+import { Diagnosis } from './screens/Diagnosis';
+import { Criteria } from './screens/Criteria';
 
 function App() {
   const { phase } = useSession();
@@ -23,9 +26,10 @@ function App() {
       <Routes>
         <Route path="/" element={<Home onData={open} />} />
         <Route path="/counsel/:sid?" element={<Counsel />} />
-        <Route path="/input" element={<Pending title="자료 넣기" />} />
-        <Route path="/diagnosis" element={<Pending title="진단" />} />
+        <Route path="/input" element={<Input />} />
+        <Route path="/diagnosis" element={<Diagnosis />} />
         <Route path="/standards" element={<Pending title="성취기준 진단" />} />
+        <Route path="/criteria" element={<Criteria />} />
         <Route path="/minimum" element={<Minimum />} />
         <Route path="/student/:sid?" element={<Student />} />
         <Route path="/bank" element={<Pending title="문항 파일 올리기" />} />

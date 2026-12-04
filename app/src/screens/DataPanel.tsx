@@ -80,7 +80,7 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
             {mask
               ? <div className="row" style={{ marginTop: 12 }}><span className="caption">화면에는 이렇게 보여요</span><span className="value-box title" style={{ background: 'var(--canvas)' }}>{maskName('김민찬')}</span></div>
               : <p className="caption" style={{ marginTop: 12 }}>가림을 고르면 김*찬 형식으로 보여요</p>}
-            <p className="caption muted" style={{ marginTop: 8 }}>저장된 이름은 그대로 두고 화면에서만 가려요 · 인쇄물에도 같은 형식으로 나가요</p>
+            <p className="caption muted" style={{ marginTop: 8 }}>저장된 이름은 그대로 두고 화면에서만 가려요{'\n'}인쇄물에도 같은 형식으로 나가요</p>
           </section>
 
           <section>
@@ -92,7 +92,7 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
               <div className="warn grow"><p className="label">! 학생 정보가 들어 있어요</p><p className="caption">학교 지침에 맞는 곳에만 보관해요</p></div>
             </div>
             <p className="caption muted" style={{ marginTop: 8 }}>{total ? `파일 이름: ${backupFileName()} · 모든 자료가 한 파일에 담겨요` : '내려받을 자료가 없어요'}</p>
-            <p className="caption muted">백업 파일은 잠금 암호로 잠기지 않아요 · 안전한 곳에 보관하세요</p>
+            <p className="caption muted">백업 파일은 잠금 암호로 잠기지 않아요{'\n'}안전한 곳에 보관하세요</p>
             {msg.down && <p className="caption alert" role="alert">{msg.down}</p>}
 
             <div className="row" style={{ marginTop: 16, flexWrap: 'nowrap', alignItems: 'stretch' }}>
@@ -100,7 +100,7 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
               <div className="warn grow"><p className="label">! 학생 정보가 들어 있는 파일이에요</p></div>
               <input ref={file} type="file" accept=".json,application/json" hidden onChange={e => void pick(e.target.files?.[0])} />
             </div>
-            <p className="caption muted" style={{ marginTop: 8 }}>.json 백업 파일만 읽어요 · 이전 버전 백업도 읽어요</p>
+            <p className="caption muted" style={{ marginTop: 8 }}>.json 백업 파일만 읽어요{'\n'}이전 버전 백업도 읽어요</p>
             {msg.up && <p className="caption alert" role="status">{msg.up}</p>}
             {pending && (
               <div className="box stack" style={{ marginTop: 12 }}>
@@ -119,7 +119,7 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
               <p className="desc body-sm">예시 학급 자료로 화면을 먼저 둘러봐요</p>
               {!total && <p className="caption muted">처음이면 샘플 자료로 둘러봐요</p>}
               <button className="btn block" style={{ marginTop: 16 }} onClick={sample}>샘플 자료 불러오기</button>
-              <p className="caption muted" style={{ marginTop: 8 }}>샘플 학생은 실제 학생이 아니에요 · 지금 자료는 지우지 않고 더해요</p>
+              <p className="caption muted" style={{ marginTop: 8 }}>샘플 학생은 실제 학생이 아니에요{'\n'}지금 자료는 지우지 않고 더해요</p>
               {msg.sample && <p className="caption alert" role="status">{msg.sample}</p>}
             </div>
           </section>

@@ -47,7 +47,7 @@ export function WaitNotice({ left }: { left: number }) {
   );
 }
 
-const StoredLine = () => <p className="caption muted" style={{ marginTop: 24 }}>이 기기 브라우저에만 저장돼요 · 잠금 암호는 저장하지 않아요</p>;
+const StoredLine = () => <p className="caption muted" style={{ marginTop: 24 }}>이 기기 브라우저에만 저장돼요{'\n'}잠금 암호는 저장하지 않아요</p>;
 
 function Frame({ children }: { children: ReactNode }) {
   return (

@@ -143,7 +143,7 @@ export function Minimum() {
     </main>
   );
   if (!data.mocks.length) return emptyCard('모의고사 등급표가 없어요', '학급 성적표에서 복사해 붙여넣으면 판정이 보여요', '등급표 붙여넣기', '/input?kind=mock');
-  if (!data.targets.length) return emptyCard('목표 전형 기준이 없어요', '모집요강을 보고 기준을 입력해요', '기준 입력', '/input?kind=target');
+  if (!data.targets.length) return emptyCard('목표 전형 기준이 없어요', '모집요강을 보고 기준을 입력해요', '기준 입력', '/criteria?from=min');
 
   return (
     <main>

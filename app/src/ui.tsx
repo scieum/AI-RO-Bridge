@@ -53,3 +53,8 @@ export function Section({ eyebrow, title, desc, tone, children, right }: { eyebr
     </section>
   );
 }
+
+/** 두 단계 지우기(브라우저 확인 창 없이). */
+export function Confirm({ text, onYes, onNo }: { text: string; onYes: () => void; onNo: () => void }) {
+  return <div className="confirm-band"><p className="body-sm" style={{ fontWeight: 600 }}>{text}</p><div className="row"><button className="btn" onClick={onYes}>지우기</button><button className="btn" onClick={onNo}>취소</button></div></div>;
+}

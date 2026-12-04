@@ -21,9 +21,15 @@ export interface Prescription { id: string; studentId: string; units: string[]; 
 /** 검토 상태는 핸드오프 제안 칸. F18 화면 전까지는 비어 있다. */
 export interface BankItem { id: string; unit: string; standard: string | null; status: '검토 필요' | '끝남' | '문항 아님'; source: string; no: number; text?: string; image?: string; points?: number }
 
+/** 기준 라이브러리(F10·F17) 출처: U:NAVI 참고자료 근거 또는 교사가 적은 글자(링크로 열지 않음). */
+export type CriterionSource =
+  | { kind: 'unavi'; packageId: string; university: string; campus: string; year: number; program: string; unit: string; round: string; ruleId: string; url: string; pages: number[]; checkedAt: string }
+  | { kind: 'teacher'; text: string };
+export interface SavedCriterion { id: string; university: string; unit: string; criterion: Criterion; source: CriterionSource; savedAt: string }
+
 export interface Data {
   students: Student[]; assessments: Assessment[]; mocks: Mock[]; targets: Target[];
-  items: unknown[]; standards: unknown[]; prescriptions: Prescription[]; criteria: unknown[]; bank: BankItem[];
+  items: unknown[]; standards: unknown[]; prescriptions: Prescription[]; criteria: SavedCriterion[]; bank: BankItem[];
 }
 export const emptyData = (): Data => ({ students: [], assessments: [], mocks: [], targets: [], items: [], standards: [], prescriptions: [], criteria: [], bank: [] });
 

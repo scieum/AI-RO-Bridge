@@ -209,7 +209,7 @@ export function Counsel() {
             <p className="caption muted">{tab === 'sheet' ? '학습지는 흰색으로 고정돼요' : '흑백 프린터에서는 옅은 회색 바탕으로 나와요'}</p>
             <button className="btn block" disabled>HWPX로 내보내기</button>
             <p className="caption muted">P1 예정</p>
-            <p className="caption muted">교내 수업용으로만 인쇄해요 · 문항마다 출처가 함께 나가요</p>
+            <p className="caption muted">교내 수업용으로만 인쇄해요{'\n'}문항마다 출처가 함께 나가요</p>
           </div>
 
           <div className="card stack">
@@ -227,7 +227,7 @@ export function Counsel() {
                   {units.includes(w.unit) && !n && data.bank.length > 0 && <p className="caption muted" style={{ paddingLeft: 38 }}>이 단원 문항이 문항 은행에 없어요</p>}
                 </div>
               );
-            }) : <p className="caption">고를 취약 단원이 없어요 · 강원아이로 학생별 결과를 붙여넣으면 채워져요</p>}
+            }) : <p className="caption">고를 취약 단원이 없어요{'\n'}강원아이로 학생별 결과를 붙여넣으면 채워져요</p>}
             {!data.bank.length && (
               <div className="value-box stack">
                 <p className="body-sm">문항 은행에 문항이 없어요</p>
