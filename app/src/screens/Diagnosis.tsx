@@ -148,7 +148,7 @@ export function Diagnosis() {
               <tbody>{shown.map(({ r, sigs, student }) => (
                 <tr key={r.studentId}>
                   <td><button className="link name-btn" onClick={() => open(r.studentId)}><Name student={student} /> <span className="caption muted">›</span></button><p className="caption muted">{r.studentId}</p></td>
-                  <td><span className="row">{sigs.map(s => <span key={s} className="tag outline">{s}</span>)}</span></td>
+                  <td><span className="row">{sigs.map(s => <span key={s} className="tag sig" data-sig={s}>{s}</span>)}</span></td>
                   <td>{r.rate === null ? '–' : pct(r.rate)}</td>
                   <td style={{ fontWeight: 600 }}>{r.rate === null || Number.isNaN(st.avgRate) ? '–' : signed(r.rate - st.avgRate)}</td>
                   <td>{q(r.seconds)}{sigs.includes('서두름 의심') && <p className="caption muted">중앙값 {median}</p>}</td>
@@ -159,7 +159,7 @@ export function Diagnosis() {
             <div className="mobile-only first-list">
               {shown.map(({ r, sigs, student }) => (
                 <div key={r.studentId} className="first-row">
-                  <p className="row"><button className="link name-btn" onClick={() => open(r.studentId)}><Name student={student} /> <span className="caption muted">›</span></button><span className="caption muted">{r.studentId}</span>{sigs.map(s => <span key={s} className="tag outline">{s}</span>)}</p>
+                  <p className="row"><button className="link name-btn" onClick={() => open(r.studentId)}><Name student={student} /> <span className="caption muted">›</span></button><span className="caption muted">{r.studentId}</span>{sigs.map(s => <span key={s} className="tag sig" data-sig={s}>{s}</span>)}</p>
                   <p className="body-sm">{sigs.map(s => <span key={s} style={{ fontWeight: 600, marginRight: 8 }}>
                     {s === '낮음' ? `${pct(r.rate!)} · ${signed(r.rate! - st.avgRate)}` : s === '서두름 의심' ? `${q(r.seconds)} · 중앙값 ${median}` : r.absent ? '학습수준 미응시' : '정답률·풀이시간 빈칸'}
                   </span>)}<span className="muted">{r.level ?? ''}</span></p>

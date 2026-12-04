@@ -4,6 +4,8 @@
   --canvas: #ffffff; --panel: #f3f3f3; --field: #f0f0f0; --hairline-soft: #f0f0f0; --hairline: #e0e0e0; --overlay: #737373;
   --primary: #215d9b; --primary-strong: #2e6eb1; --tint: #edf5fb; --airo-mint: #e4f5f3; --airo-teal: #008a83;
   --paper-pink: #f8dce5; --paper-green: #dcefdf; --paper-sky: #d6ecf7;
+  /* 강조 파스텔(2026-12-05 사용자 결정): 신호·판정 칩 바탕. 글자는 언제나 ink, 뜻은 글자·기호로도 전한다. */
+  --pastel-red: #f8dce5; --pastel-yellow: #fbefc5; --pastel-purple: #e8e0f5; --pastel-green: #dcefdf;
   --sans: 'IBM Plex Sans KR', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace;
   --content: 1104px; --gutter: 16px;
 }
@@ -32,7 +34,9 @@ p { margin: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* 배치 */
-.wrap { max-width: calc(var(--content) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter); }
+/* 화면 폭을 양옆으로 다 쓴다(2026-12-05 사용자 결정). 아주 넓은 화면에서만 2400으로 멈춘다. */
+.wrap { max-width: 2400px; margin: 0 auto; padding: 0 var(--gutter); }
+@media (min-width: 900px) { .wrap { padding: 0 clamp(24px, 3vw, 64px); } }
 .band { padding: 32px 0; }
 .band.tint { background: var(--tint); }
 .band.panel { background: var(--panel); }
@@ -102,7 +106,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .lock-card .icon { display: block; margin: 0 auto 8px; }
 
 /* 상담카드 */
-.counsel-grid { display: grid; grid-template-columns: minmax(0, 656px) minmax(0, 416px); gap: 32px; align-items: start; }
+.counsel-grid { display: grid; grid-template-columns: minmax(0, 656fr) minmax(0, 416fr); gap: 32px; align-items: start; }
 .paper { container-type: inline-size; aspect-ratio: 210 / 297; background: var(--canvas); border: 1px solid var(--hairline); padding: 5.4%; overflow: hidden; color: var(--ink); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .paper.pink { background: var(--paper-pink); } .paper.green { background: var(--paper-green); } .paper.sky { background: var(--paper-sky); }
 .rx-title { font-size: 7cqw; font-weight: 700; margin: 0; line-height: 1.2; }
@@ -133,7 +137,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .mobile-bar { display: none; }
 
 /* 수능최저 차이 */
-.min-grid { display: grid; grid-template-columns: minmax(0, 416px) minmax(0, 656px); gap: 32px; align-items: start; }
+.min-grid { display: grid; grid-template-columns: minmax(0, 416fr) minmax(0, 656fr); gap: 32px; align-items: start; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button { min-height: 44px; padding: 0 12px; border: 1px solid var(--hairline); background: var(--canvas); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .chips button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
@@ -167,7 +171,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .steps { display: flex; gap: 4px; width: 416px; max-width: 100%; margin: 16px 0 8px; }
 .steps i { flex: 1; height: 4px; background: var(--hairline); }
 .steps i.past { background: var(--ink); } .steps i.now { background: var(--primary); }
-.input-grid { display: grid; grid-template-columns: minmax(0, 416px) minmax(0, 656px); gap: 32px; align-items: start; }
+.input-grid { display: grid; grid-template-columns: minmax(0, 416fr) minmax(0, 656fr); gap: 32px; align-items: start; }
 .field { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
 .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .info-grid .field { margin-top: 8px; }
@@ -200,7 +204,7 @@ textarea.input.paste { height: 320px; font-size: 13px; white-space: pre; overflo
 .nowrap { white-space: nowrap; display: inline-block; padding-top: 12px; }
 
 /* 진단 */
-.diag-grid { display: grid; grid-template-columns: minmax(0, 656px) minmax(0, 424px); gap: 24px; align-items: start; }
+.diag-grid { display: grid; grid-template-columns: minmax(0, 656fr) minmax(0, 424fr); gap: 24px; align-items: start; }
 .summary3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .summary3 .value-box { min-width: 0; padding: 12px; background: var(--canvas); }
 .hist { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 160px; padding-top: 40px; margin-top: 16px; border-bottom: 1px solid var(--hairline); }
@@ -284,3 +288,13 @@ table.crit-table td.crit-form { padding: 0; }
 p, span, label, td, th { white-space: pre-line; word-break: keep-all; text-wrap: pretty; }
 .btn, .tag, .chip, .seg button, .label, .eyebrow, .nowrap { white-space: nowrap; }
 .desc, .caption, .body-sm { letter-spacing: -0.5px; }
+
+/* 신호·판정 강조 색 */
+.tag.sig { border: 0; }
+.tag.sig[data-sig='낮음'] { background: var(--pastel-red); }
+.tag.sig[data-sig='서두름 의심'] { background: var(--pastel-yellow); }
+.tag.sig[data-sig='미응시'] { background: var(--pastel-purple); }
+.chip[data-v='충족'] { background: var(--pastel-green); }
+.chip[data-v='근접'] { background: var(--pastel-yellow); }
+.chip[data-v='미충족'] { background: var(--pastel-red); }
+.chip[data-v='자료 부족'] { background: var(--pastel-purple); }

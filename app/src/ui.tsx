@@ -18,7 +18,7 @@ export function MaskTag() {
   return <span className="tag">{mask ? '이름 가림' : '이름 보임'}</span>;
 }
 /** 판정 칩(chip/): 기호 1개 + 판정 라벨. 색만으로 뜻을 전하지 않는다. */
-export const Chip = ({ verdict }: { verdict: Verdict }) => <span className="chip">{SYMBOL[verdict]} {verdict}</span>;
+export const Chip = ({ verdict }: { verdict: Verdict }) => <span className="chip" data-v={verdict}>{SYMBOL[verdict]} {verdict}</span>;
 export const Unchecked = () => <span className="tag">교사 입력·미검수</span>;
 export const AiroTag = () => <span className="tag airo">강원아이로</span>;
 
