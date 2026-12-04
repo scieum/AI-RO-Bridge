@@ -3,7 +3,7 @@
   "requiredFrames": ["390x844", "1440x900"],
   "fonts": ["IBM Plex Sans KR", "IBM Plex Mono"],
   "fontWeights": [300, 400, 500, 600, 700],
-  "letterSpacing": [0, 1],
+  "letterSpacing": [0, 1, -0.5],
   "radius": [0],
   "colors": ["#141414", "#262626", "#707070", "#adadad", "#ffffff", "#f3f3f3", "#f0f0f0", "#e0e0e0", "#737373", "#215d9b", "#2e6eb1", "#edf5fb", "#e4f5f3", "#008a83", "#f8dce5", "#dcefdf", "#d6ecf7"],
   "accent": "#215d9b",

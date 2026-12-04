@@ -283,3 +283,4 @@ table.crit-table td.crit-form { padding: 0; }
 /* 줄바꿈: 두 문장은 문장마다 줄을 나누고('\n'), 어절 중간에서 끊지 않으며, 짧은 이름표는 한 줄로 둔다. */
 p, span, label, td, th { white-space: pre-line; word-break: keep-all; text-wrap: pretty; }
 .btn, .tag, .chip, .seg button, .label, .eyebrow, .nowrap { white-space: nowrap; }
+.desc, .caption, .body-sm { letter-spacing: -0.5px; }

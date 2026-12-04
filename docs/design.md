@@ -39,7 +39,7 @@ PRD의 접근성 문장(44px, 기호+글자)은 그대로 지킨다.
 
 ## 글자
 
-글꼴은 **IBM Plex Sans KR**(Figma에서도 그대로 사용 가능). 굵기 Light 300 · Regular 400 · Medium 500 · SemiBold 600 · Bold 700. 자간은 0, eyebrow만 1px.
+글꼴은 **IBM Plex Sans KR**(Figma에서도 그대로 사용 가능). 굵기 Light 300 · Regular 400 · Medium 500 · SemiBold 600 · Bold 700. 자간은 0, eyebrow만 1px. 애매하게 두 줄로 넘어가는 본문·설명·캡션은 자간 -0.5px로 줄여 한 줄로 맞춘다(2026-12-05 사용자 결정). 두 문장이 두 줄이 되면 문장 경계에서 줄을 바꾼다.
 **IBM Plex Mono**는 상담카드 인쇄본(처방전 형식)의 영문·숫자·구분선(`*****`, 날짜, 코드) 줄에만 쓴다(2026-12-04 사용자 결정 "처방전 느낌"). 한글은 Mono에 없으므로 언제나 Sans KR.
 
 | 토큰 | 크기 | 굵기 | 쓰는 곳 |
