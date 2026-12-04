@@ -1,0 +1,2 @@
+- 안1: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=55-4 — 설계서 배치 그대로: 진단(취약 성취기준) → 분석(추이·최저 차이) → 처방 이력을 영역별로 쌓고, PC는 2단(왼쪽 취약 성취기준→최저 차이 표, 오른쪽 영역별 등급 꺾은선→처방 타임라인) (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=55-248)
+- 안2: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=64-264 — 시간 중심: 추이(작은 꺾은선 6칸)와 최저 차이(전형 3개 칩)를 위쪽 요약 띠로 줄이고, 처방 타임라인을 가운데 주인공으로 두어 처방 카드마다 그때 약했던 성취기준(처방한 줄에 '처방함')과 재진단 변화를 함께 보임, 모바일 요약 띠는 옆으로 밀기 (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=64-525)

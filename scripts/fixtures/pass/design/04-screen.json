@@ -1,0 +1,18 @@
+{
+  "source": "fixture",
+  "frames": [
+    { "id": "f-m", "name": "S4-화면/모바일", "width": 390, "height": 844 },
+    { "id": "f-pc", "name": "S4-화면/PC", "width": 1440, "height": 900 }
+  ],
+  "nodes": [
+    { "id": "t-title", "name": "title", "type": "TEXT", "frame": "f-m", "width": 358, "height": 36, "radius": null, "fills": ["#141414"], "strokes": [], "effects": [], "fontFamily": "IBM Plex Sans KR", "fontWeight": 700, "letterSpacing": 0, "text": "수능최저 차이" },
+    { "id": "btn", "name": "btn/상담카드 인쇄", "type": "FRAME", "frame": "f-m", "width": 200, "height": 48, "radius": 0, "fills": ["#141414"], "strokes": [], "effects": [], "text": "상담카드 인쇄" },
+    { "id": "btn-t", "name": "label", "type": "TEXT", "frame": "f-m", "width": 100, "height": 22, "radius": null, "fills": ["#ffffff"], "strokes": [], "effects": [], "fontFamily": "IBM Plex Sans KR", "fontWeight": 600, "letterSpacing": 0, "text": "상담카드 인쇄" },
+    { "id": "in", "name": "input/학생 검색", "type": "FRAME", "frame": "f-m", "width": 358, "height": 48, "radius": 0, "fills": ["#f0f0f0"], "strokes": [], "effects": [], "text": "번호나 이름" },
+    { "id": "in-t", "name": "placeholder", "type": "TEXT", "frame": "f-m", "width": 200, "height": 22, "radius": null, "fills": ["#adadad"], "strokes": [], "effects": [], "fontFamily": "IBM Plex Sans KR", "fontWeight": 400, "letterSpacing": 0, "text": "번호나 이름" },
+    { "id": "chip", "name": "chip/근접", "type": "FRAME", "frame": "f-m", "width": 72, "height": 28, "radius": 0, "fills": ["#f3f3f3"], "strokes": [], "effects": [], "text": "▲ 근접" },
+    { "id": "chip-t", "name": "label", "type": "TEXT", "frame": "f-m", "width": 48, "height": 17, "radius": null, "fills": ["#141414"], "strokes": [], "effects": [], "fontFamily": "IBM Plex Sans KR", "fontWeight": 600, "letterSpacing": 0, "text": "▲ 근접" },
+    { "id": "nm", "name": "name/학생", "type": "TEXT", "frame": "f-m", "width": 60, "height": 22, "radius": null, "fills": ["#262626"], "strokes": [], "effects": [], "fontFamily": "IBM Plex Sans KR", "fontWeight": 400, "letterSpacing": 0, "text": "김*찬" },
+    { "id": "card", "name": "card/학생", "type": "FRAME", "frame": "f-m", "width": 358, "height": 160, "radius": 0, "fills": ["#ffffff"], "strokes": ["#f0f0f0"], "effects": [] }
+  ]
+}

@@ -1,0 +1,7 @@
+# 반영할 것 — 자료 관리 화면
+
+- 이름 가리기를 맨 위 첫 행으로: 제목 '이름 가리기' + 한 줄 설명(연수·발표·사례 공유용, 예: 김*찬) + 오른쪽 토글 1개, 카드형 묶음 — 근거: https://uibowl.io/name/%EC%84%9D%EA%B0%80%EB%A8%B8%EB%8B%88?patterns=%EC%84%A4%EC%A0%95&imgId=cmvfy6sc80027l9068gl02rok — PRD: F7
+- 화면을 소제목 구역(이름 가리기 / 백업 / 샘플 데이터 / 자료 지우기)으로 나누고 행 오른쪽은 토글 또는 버튼만, 행 아래 회색 보조 설명 한 줄. PC 1440x900에서는 같은 구역을 메뉴 패널로 연다 — 근거: https://uibowl.io/name/%EC%97%90%EC%9D%B4%EB%8B%B7?patterns=%EB%A9%94%EB%89%B4&patternName=%EC%84%A4%EC%A0%95%EB%A9%94%EB%89%B4 — PRD: F7, U1
+- 백업 구역은 '내려받기(.json)'와 '불러오기'를 단계 안내 + 바로 아래 버튼으로 두고, 버튼 위에 '백업 파일에 학생 정보가 있다'·'학생 자료는 이 기기 브라우저(IndexedDB)에만 있다' 안내를 고정 — 근거: https://uibowl.io/name/%EC%95%BC%EC%B1%84%EC%9D%BC%EA%B8%B0?patterns=%EC%84%A4%EC%A0%95&patternName=%EB%B0%B1%EC%97%85 — PRD: U1, U3 (비기능 '백업'·'개인정보')
+- 자료 지우기는 화면 안 두 단계: 1단계 버튼을 누르면 같은 자리에 경고 문구와 '정말 지우기'·'취소'가 펼쳐지고, 모달·브라우저 confirm 창은 쓰지 않는다 — 근거: https://uibowl.io/name/%ED%97%AC%EB%A1%9C%EC%9A%B0%EB%B4%87?patterns=%EA%B8%B0%ED%83%80&patternName=%ED%83%88%ED%87%B4%ED%95%98%EA%B8%B0 , 비교(쓰지 않음): https://uibowl.io/name/%EC%84%B8%EB%AA%A8?patterns=%EA%B8%B0%ED%83%80&patternName=%ED%83%88%ED%87%B4%ED%95%98%EA%B8%B0 — PRD: U1 (비기능 '브라우저 창')
+- 위험 안내는 화면 하단 점 목록으로 고정해 스크롤 끝에서도 보이게 하고, 항목이 적을 때 남는 공간은 비워 둔다(장식 넣지 않음) — 근거: https://uibowl.io/name/%ED%95%B4%ED%94%BC%EB%AC%B8%EB%8D%B0%EC%9D%B4?patterns=%EB%A7%88%EC%9D%B4%ED%8E%98%EC%9D%B4%EC%A7%80&imgId=cmtwlekt2001vl904jppawkd5 — PRD: F7

@@ -1,0 +1,32 @@
+{
+  "G1": {
+    "status": "pass",
+    "violations": [],
+    "hold": [],
+    "at": "2026-12-04T07:10:26.011Z"
+  },
+  "G2": {
+    "status": "pass",
+    "violations": [],
+    "hold": [],
+    "at": "2026-12-04T12:18:52.824Z"
+  },
+  "G3": {
+    "status": "pass",
+    "violations": [],
+    "hold": [],
+    "at": "2026-12-04T08:07:17.608Z"
+  },
+  "G4": {
+    "status": "pass",
+    "violations": [],
+    "hold": [],
+    "at": "2026-12-04T12:59:51.388Z"
+  },
+  "G5": {
+    "status": "pass",
+    "violations": [],
+    "hold": [],
+    "at": "2026-12-04T12:59:51.521Z"
+  }
+}

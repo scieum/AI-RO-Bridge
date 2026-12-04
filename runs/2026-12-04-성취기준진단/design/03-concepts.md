@@ -1,0 +1,2 @@
+- 안1: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=53-2 — 설계서 배치 그대로: 요약 숫자 아래 성취기준 막대(03) → 학생×성취기준 표(04) → 학생별 TOP 3 카드(05) 순서, PC는 왼쪽 막대 416 / 오른쪽 표+TOP 3 656 (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=52-2)
+- 안2: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=54-2 — 학생 중심: TOP 3 학생 카드(05)를 맨 위(PC 왼쪽 단, 모바일 옆으로 넘기는 카드)에 두고, 고른 카드의 학생 줄을 표(04)에서 테두리와 '보는 중' 글자로 짚어 줌, 막대(03)와 요약 숫자는 접힌 한 장 요약 + '막대 펼치기' (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=53-868)

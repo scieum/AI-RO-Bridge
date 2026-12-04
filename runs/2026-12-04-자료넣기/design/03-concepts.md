@@ -1,0 +1,2 @@
+- 안1: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=64-810 — 설계서대로 나란히: PC는 왼쪽 416 넣는 칸이 그대로 남고 오른쪽 656 단을 검토 표까지 내린 모습, 모바일은 2단계 맨 위(접힌 넣는 칸 · 검토 요약 value-box · 평가 정보 카드) (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=64-5)
+- 안2: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=68-375 — 단계형 마법사: 넣는 칸·평가 정보를 한 줄씩 접고('다시 붙여넣기'·'고치기') 그 아래 검토 표를 전체 폭(PC 1104)으로 크게, 요약 숫자는 거르기 칸이 겸함 (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=68-165)

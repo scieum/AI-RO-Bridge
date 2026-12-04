@@ -1,0 +1,4 @@
+- 안1: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=40-572 — 영수증 띠 처방전. A4 가운데에 종이 폭 약 60%의 세로 띠를 두고 흰 종이에 위에서 아래로 쌓는다(큰 '처방전' 제목, 별표 구분선, Date·Student·Issued by 라벨-값 줄, 점선 리더 진단 목록, 모의고사 등급, 수능최저 차이 ▲ 근접, Rx 처방, 합계 줄, 장식 바코드, 다음 상담). 화면 구조는 승인됐던 안1 그대로(PC 왼쪽 A4 미리보기와 '상담카드 | 학습지' 토글, 오른쪽 출력 card와 '처방과 문항' card, 모바일 아래 고정 인쇄·PDF 막대). (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=40-451)
+- 안2: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=41-490 — 스케줄러 서식 처방전. A4 전체 폭을 쓰고, 위쪽은 왼쪽 정렬 큰 '처방전' 제목과 굵은 가로줄, 아래쪽은 1px 칸 나눔 표(왼쪽 라벨 열 DATE·STUDENT·DIAGNOSIS·MOCK·GAP·Rx·MEMO·TOTAL, 오른쪽 내용 열)로 채운다. 모의고사 등급은 과목별 칸 표, 맨 아래는 별표 구분선 + 장식 바코드 + 다음 상담 날짜. 화면 구조는 안1과 같다. (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=41-2)
+
+학습지 선택 상태(안1 PC 옆, 토글 '학습지' 선택, 모의고사 문항 형식 A4): https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=41-971

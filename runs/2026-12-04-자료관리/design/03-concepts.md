@@ -1,0 +1,2 @@
+- 안1: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=55-931 — 설계서 그대로: PC는 오른쪽 패널(480)로 흐린 뒤 화면 위에 열리고, 모바일은 전체 화면이다. 영역 01~05를 한 단으로 쌓아 스크롤한다 (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=55-1016)
+- 안2: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=59-3 — 독립 화면: PC는 왼쪽 구역 목록과 오른쪽에 넓은 구역 내용('백업' 선택, 아래에 지우기 1·2단계 변형)을 두고, 모바일은 구역 목록에서 들어가며 모두 지우기는 목록 아래에 둔다 (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=59-45)

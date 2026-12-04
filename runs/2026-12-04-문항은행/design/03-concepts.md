@@ -1,0 +1,2 @@
+- 안1: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=53-731 — 설계서대로 검토 작업대 3단(문항 목록 288 / 원본 쪽 480과 위쪽 가로 도구 줄 / 문항 정보 288), 세 단을 한눈에 나란히 보고 고친다 (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=53-278)
+- 안2: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=54-519 — 검토 작업대 2단: 왼쪽 720 원본 쪽을 크게(세로 도구 줄 + 회색 무대 위 종이 520)에서 경계 상자를 고치고, 오른쪽 360 패널에서는 목록 행 바로 아래로 고른 문항의 정보가 펼쳐진다 (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=54-194)

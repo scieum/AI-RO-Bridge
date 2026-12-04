@@ -1,0 +1,10 @@
+# 레퍼런스 — 문항 파일 올리기 화면 (F18)
+
+- [세모](https://uibowl.io/name/%EC%84%B8%EB%AA%A8?patterns=%EC%83%9D%EC%84%B1%ED%95%98%EA%B8%B0&imgId=cmrix2xl90009lc04imc82og2) — 등록한 문제 목록: '전체 / 분류 완료 / 검토 필요' 탭에 개수, 잘린 문제 이미지 카드에 과목·단원유형 칩과 삭제 아이콘, 아래 '완료' 버튼 (검토 대기 목록 + 단원 태그)
+- [틈틈잇](https://uibowl.io/name/%ED%8B%88%ED%8B%88%EC%9E%87?patterns=%EC%83%9D%EC%84%B1%ED%95%98%EA%B8%B0&patternName=%EB%AC%B8%EC%A0%9C%20%ED%8C%8C%EC%9D%BC%20%EC%97%85%EB%A1%9C%EB%93%9C) — 문제 파일 업로드 흐름: 홈의 업로드 버튼에서 시작해 처리 중 진행 표시까지 (파일 업로드 진입·처리 중 상태)
+- [다글로](https://uibowl.io/name/%EB%8B%A4%EA%B8%80%EB%A1%9C?patterns=%EC%83%9D%EC%84%B1%ED%95%98%EA%B8%B0&patternName=%ED%8C%8C%EC%9D%BC%20%EC%97%85%EB%A1%9C%EB%93%9C) — 파일 업로드 전에 '파일 위치 안내'를 짧은 문장으로 먼저 알려 주는 화면 (올리기 전 처리 위치 안내 문구)
+- [리다](https://uibowl.io/name/%EB%A6%AC%EB%8B%A4?patterns=%EC%B4%AC%EC%98%81%ED%95%98%EA%B8%B0&patternName=%EB%AC%B8%EC%9E%A5%20%EC%B6%94%EC%B6%9C) — 촬영한 쪽에서 문장을 추출한 뒤 사용자가 글 칸에서 고쳐 저장하는 흐름 (자동 추출 → 사람이 고치기)
+- [오프린트미](https://uibowl.io/website/%EC%98%A4%ED%94%84%EB%A6%B0%ED%8A%B8%EB%AF%B8?patterns=%ED%8E%B8%EC%A7%91%C2%B7%EC%88%98%EC%A0%95%ED%95%98%EA%B8%B0&patternName=%ED%8C%8C%EC%9D%BC%20%EC%97%85%EB%A1%9C%EB%93%9C) — PC 파일 업로드: 시작 방법을 카드 3개로 고르게 하고 '내 디자인 업로드' 카드에 올리기 아이콘 (PC 진입 선택)
+- [Perplexity](https://uibowl.io/website/Perplexity%20%28%ED%8D%BC%ED%94%8C%EB%A0%89%EC%8B%9C%ED%8B%B0%29?patterns=%EC%83%9D%EC%84%B1%ED%95%98%EA%B8%B0&patternName=%EA%B1%B4%EA%B0%95%20%ED%8C%8C%EC%9D%BC%20%EC%97%85%EB%A1%9C%EB%93%9C) — PC 파일 업로드: 왼쪽 메뉴 + 가운데 업로드 안내 띠 + 오른쪽 보조 정보 칸의 3단 배치 (PC 1440 배치)
+- [럽맘](https://uibowl.io/name/%EB%9F%BD%EB%A7%98?patterns=%EB%AA%A9%EB%A1%9D%20%28PLP%29&imgId=cmpz14i9z000gju04kcxa12vk) — 체크박스 행 목록: 행마다 네모 체크 + 제목 + 작은 분류 칩 + 지우기 X (여러 개 고르기·일괄 편집의 행 단위)
+- [네이버블로그](https://uibowl.io/name/%EB%84%A4%EC%9D%B4%EB%B2%84%EB%B8%94%EB%A1%9C%EA%B7%B8?patterns=%EA%B2%80%EC%83%89&patternName=%EA%B2%80%EC%83%89%EA%B2%B0%EA%B3%BC%20-%20%ED%83%9C%EA%B7%B8) — 태그 목록: 태그 이름 아래 '글 N개'처럼 태그마다 담긴 수를 한 줄로 표시 (단원 태그별 담긴 문항 수)

@@ -1,0 +1,7 @@
+# 반영할 것 — 수능최저 기준 라이브러리 화면
+
+- 기준 목록을 출처별 탭('내 기준' / '검수된 기준')으로 나누고 개수를 표시한다. 내 기준 행에는 '교사 입력·미검수' 표시를 붙이고, '검수된 기준' 탭은 P2라 비활성 또는 '확인 필요'로 둔다 — 근거: https://uibowl.io/name/%EB%84%A4%EC%9D%B4%EB%B2%84%EB%B8%94%EB%A1%9C%EA%B7%B8?patterns=%EB%AA%A9%EB%A1%9D%20%28PLP%29&patternName=%ED%85%9C%ED%94%8C%EB%A6%BF%20%EB%AA%A9%EB%A1%9D — PRD: F17
+- 기준 편집 폼은 targets 항목(반영 영역, 개수, 등급 합, 필수 영역 2개까지, 한국사, 탐구 반영 방식 '상위 1과목/2과목 평균')을 섹션으로 쌓고, 필수 영역은 선택 개수(n/2)를 보이며, 값은 칩 선택으로 고른다. 판정 결과 칩이나 확률은 폼에 두지 않는다(N1) — 근거: https://uibowl.io/name/%EC%95%8C%EB%B0%94%EB%AA%AC?patterns=%ED%95%84%ED%84%B0&patternName=%EA%B2%80%EC%83%89%EC%A1%B0%EA%B1%B4%20%EC%84%A4%EC%A0%95 — PRD: F10
+- 저장한 기준을 다시 쓸 때는 목록에서 하나를 고르고 '취소 / 적용' 두 버튼으로 확정한다(프리셋 선택형). 지우기는 confirm 창 대신 화면 안 두 단계 버튼으로 한다 — 근거: https://uibowl.io/name/%EC%97%90%EC%9D%B4%EB%8B%B7?patterns=%ED%8E%B8%EC%A7%91%C2%B7%EC%88%98%EC%A0%95%ED%95%98%EA%B8%B0&patternName=%ED%85%9C%ED%94%8C%EB%A6%BF%20%EB%B3%80%EA%B2%BD — PRD: F10
+- 여러 학생 일괄 적용은 학생 목록에 '전체' 체크 + 행 체크박스를 두고, 고른 학생이 0명이면 하단 '적용' 버튼을 비활성, 고르면 'N명에게 적용'으로 적용 범위를 글자로 밝힌다. 체크박스·버튼 높이는 minTouchHeight 이상, 학생 이름은 이름 가리기(F7) 상태를 따른다 — 근거: https://uibowl.io/name/%EB%B9%97%EC%8D%B8?patterns=%EB%B6%81%EB%A7%88%ED%81%AC%C2%B7%EC%9C%84%EC%8B%9C%EB%A6%AC%EC%8A%A4%ED%8A%B8&imgId=cmwirvrar003zlb08n9sim8i1 — PRD: U3
+- 편집 폼 맨 아래에 '모집요강 출처' 칸(링크 또는 문서 이름 한 칸)을 두고, 빈 칸이면 저장 전에 안내한다. 링크는 텍스트로만 저장하고 앱이 그 주소를 불러오지 않는다(N2) — 근거: https://uibowl.io/name/%EB%84%A4%EC%9D%B4%EB%B2%84%EB%B8%94%EB%A1%9C%EA%B7%B8?patterns=%EA%B8%80%EC%93%B0%EA%B8%B0&imgId=cmumdwjsl008ijm04c3kmr2xp — PRD: F10
