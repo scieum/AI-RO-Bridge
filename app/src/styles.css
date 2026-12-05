@@ -341,3 +341,50 @@ p, span, label, td, th { white-space: pre-line; word-break: keep-all; text-wrap:
 .unit-scroll caption { text-align: left; }
 .unit-screen a.link { display: inline-flex; align-items: center; gap: 4px; }
 .unit-screen select.input { width: auto; }
+
+.class-home { background: #fafbfc; }
+.home-head { background: var(--canvas); border-bottom: 1px solid var(--hairline); padding: 26px 0 20px; }
+.home-heading, .focus-head, .home-foot, .home-task { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.home-heading h1 { margin: 0; font-size: clamp(26px, 2.4vw, 36px); line-height: 1.2; }
+.home-heading p, .home-task p { color: var(--muted); margin-top: 5px; }
+.home-filters { display: grid; grid-template-columns: 140px minmax(180px, 460px) 1fr; align-items: end; gap: 16px; margin-top: 18px; }
+.home-filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; min-width: 0; }
+.home-filters select, .home-task select { min-width: 0; border: 1px solid var(--hairline); background-color: white; font-size: 14px; font-weight: 400; }
+.home-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; color: var(--muted); font-size: 13px; min-height: 44px; }
+.home-work { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: clamp(20px, 3vw, 48px); padding-block: 32px; align-items: start; }
+.home-focus, .home-actions { min-width: 0; background: var(--canvas); border: 1px solid var(--hairline); }
+.home-focus { border-top: 3px solid var(--primary); }
+.focus-head { padding: 20px 24px; background: var(--tint); }
+.home-work h2, .home-work h3 { margin: 0; }
+.home-work h2 { font-size: 22px; line-height: 1.4; }
+.focus-head strong, .home-kicker { color: var(--primary); }
+.home-kicker { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.home-roster { list-style: none; margin: 0; padding: 0 24px; }
+.home-roster li { border-bottom: 1px solid var(--hairline-soft); }
+.home-roster button { width: 100%; min-height: 56px; display: grid; grid-template-columns: minmax(66px,1fr) minmax(0,1.3fr) auto auto; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 8px 0; }
+.home-roster button:hover { background: var(--field); }
+.roster-person, .roster-reasons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.roster-person small, .home-foot small, .home-task small { color: var(--muted); }
+.roster-rate { font-weight: 600; font-variant-numeric: tabular-nums; }
+.home-foot { padding: 8px 24px; flex-wrap: wrap; }
+.home-none { padding: 24px; }
+.home-actions { padding: 20px 24px 4px; }
+.home-actions h2 { padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+.home-task { padding: 14px 0; }
+.home-task + .home-task { border-top: 1px solid var(--hairline); }
+.home-task h3 { font-size: 16px; }
+.home-task p { font-size: 14px; }
+.home-task > div { min-width: 0; }
+.home-task select { margin-top: 6px; }
+.home-task button, .focus-head button { flex-shrink: 0; }
+@media (max-width: 899px) {
+  .home-work { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .home-filters { grid-template-columns: minmax(96px,1fr) minmax(0,2.5fr); gap: 8px 12px; }
+  .home-meta { grid-column: 1 / -1; justify-content: flex-start; min-height: 24px; }
+}
+@media (max-width: 480px) {
+  .focus-head, .home-actions, .home-none { padding: 16px; }
+  .home-roster, .home-foot { padding-inline: 16px; }
+  .home-work { padding-block: 18px; }
+  .roster-person { align-items: flex-start; flex-direction: column; gap: 0; }
+}
