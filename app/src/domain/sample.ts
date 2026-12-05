@@ -1,4 +1,5 @@
-import type { Assessment, Criterion, Data, Mock, MockGrades, Prescription, Student, Target } from './types';
+import { classOf, type Assessment, type BankItem, type Criterion, type Data, type Mock, type MockGrades, type Prescription, type SavedCriterion, type Student, type Target } from './types';
+import { assessmentClasses } from './unitDiagnosis';
 
 /** 샘플 학급 3-1. 샘플 학생은 실제 학생이 아니다. 대학 이름도 지어낸 이름이다. */
 const NAMES = ['김민찬', '이서연', '박도윤', '최하은', '정시우', '강지아', '조예준', '윤수아', '장하준', '임서윤', '한지호', '오채원'];
@@ -30,21 +31,32 @@ const EARLIER: [string, (g: number, k: number, i: number) => number | undefined]
   ['2026년 9월 모평', (g, k, i) => i === 8 && k === 5 ? undefined : Math.min(9, g + ((k + i) % 3 === 0 ? 1 : 0))],
 ];
 
-export function sampleData(now = new Date()): Pick<Data, 'students' | 'assessments' | 'mocks' | 'targets' | 'prescriptions'> {
-  const students: Student[] = NAMES.map((name, i) => ({ id: `3-1-${i + 1}`, name }));
+const SAMPLE_STORES = ['students', 'assessments', 'mocks', 'targets', 'prescriptions', 'bank', 'criteria'] as const;
+
+export function sampleData(now = new Date(), cls = '3-1'): Pick<Data, typeof SAMPLE_STORES[number]> {
+  const students: Student[] = NAMES.map((name, i) => ({ id: `${cls}-${i + 1}`, name }));
   const units: [string, string, Assessment['area'], string, number][] = [
     ['s-수열', '수열', '수학', '2026-11-28', 10], ['s-극한', '함수의 극한', '수학', '2026-11-14', 12],
     ['s-지수', '지수함수와 로그함수', '수학', '2026-10-24', 10], ['s-독서', '독서 · 사실적 읽기', '국어', '2026-10-17', 8],
   ];
   const assessments: Assessment[] = units.map(([id, unit, area, date, questions], u) => ({
-    id, unit, area, date, questions, classId: '3-1', subject: area === '수학' ? '수학Ⅰ' : '국어',
+    id: `demo-${cls}-${id}`, unit, area, date, questions, classId: cls, subject: area === '수학' ? '수학Ⅰ' : '국어',
     name: `2학기 단원평가 · ${unit} (샘플)`,
     rows: students.map((s, i) => {
       const rate = RATES[i][u];
       return { studentId: s.id, round: 1, rate, seconds: rate === null ? null : Math.round(SECONDS[i] * questions / 10), level: null, absent: rate === null };
     }),
   }));
-  assessments.push({ ...assessments[2], id: 's-지수-재평가', date: '2026-11-21', name: '2학기 재평가 · 지수함수와 로그함수 (샘플)',
+  const series = assessments[0];
+  series.rows.push(...series.rows.filter(r => !r.absent).map(r => ({
+    ...r, round: 2, rate: Math.min(100, r.rate! + 6),
+  })));
+  series.difficulty = [
+    { round: 1, target: { kind: 'class', id: cls }, rates: { 개념: 82, 응용: 67, 심화: 49 } },
+    { round: 2, target: { kind: 'class', id: cls }, rates: { 개념: 89, 응용: 73, 심화: 57 } },
+  ];
+  const recheckId = `demo-${cls}-재평가`;
+  assessments.push({ ...assessments[2], id: recheckId, date: '2026-11-21', name: '2학기 재평가 · 지수함수와 로그함수 (샘플)',
     rows: students.map((s, i) => ({ studentId: s.id, round: 1, rate: RECHECK[i], seconds: SECONDS[i] || 900, level: null, absent: false })) });
   const mocks: Mock[] = students.map((s, i) => {
     const [국어, 수학, 영어, 한국사, 탐구1, 탐구2] = GRADES[i];
@@ -59,21 +71,62 @@ export function sampleData(now = new Date()): Pick<Data, 'students' | 'assessmen
   const rank = new Map<number, number>();
   const targets: Target[] = TARGETS.map(([n, university, unit, criterion]) => {
     rank.set(n, (rank.get(n) ?? 0) + 1);
-    return { id: `sample-${n}-${rank.get(n)}`, studentId: `3-1-${n}`, rank: rank.get(n)!, university, unit, criterion, updatedAt };
+    return { id: `demo-${cls}-target-${n}-${rank.get(n)}`, studentId: students[n - 1].id, rank: rank.get(n)!, university, unit, criterion, updatedAt };
   });
   const prescriptions: Prescription[] = [
-    { id: 'sample-rx-1', studentId: '3-1-2', units: ['지수함수와 로그함수'], preRates: { '지수함수와 로그함수': 55 }, memo: '로그 성질 문제를 소리 내어 풀어 보기로 함', date: '2026-11-01', nextDate: '2026-11-21', itemIds: [], recheckAssessmentId: 's-지수-재평가' },
-    { id: 'sample-rx-2', studentId: '3-1-2', units: ['수열'], preRates: { 수열: 48 }, memo: '', date: '2026-11-30', nextDate: null, itemIds: [], recheckAssessmentId: null },
+    { id: `demo-${cls}-rx-1`, studentId: students[1].id, units: ['지수함수와 로그함수'], preRates: { '지수함수와 로그함수': 55 }, memo: '로그 성질 문제를 소리 내어 풀어 보기로 함', date: '2026-11-01', nextDate: '2026-11-21', itemIds: [], recheckAssessmentId: recheckId },
+    { id: `demo-${cls}-rx-2`, studentId: students[1].id, units: ['수열'], preRates: { 수열: 54 }, memo: '등차수열의 합을 복습한다.', date: '2026-11-30', nextDate: null, itemIds: [`demo-${cls}-q-1`], recheckAssessmentId: null },
   ];
-  return { students, assessments, mocks, targets, prescriptions };
+  const bank: BankItem[] = [
+    ['수열', '첫째항이 3이고 공차가 2인 등차수열의 첫 10개 항의 합을 구하시오.', '120'],
+    ['지수함수와 로그함수', '2의 x제곱이 32일 때 x의 값을 구하시오.', '5'],
+    ['수열', '수열 4, 7, 10, …의 여덟째 항을 구하시오.', '25'],
+  ].map(([unit, text, answer], i) => ({
+    id: `demo-${cls}-q-${i + 1}`, unit, text, answer, standard: null, no: i + 1, page: 1,
+    file: '수학 연습 문항 (샘플)', source: '앱 체험용 예시', status: i === 2 ? '검토 필요' : '끝남',
+  }));
+  const criteria: SavedCriterion[] = TARGETS.slice(0, 2).map(([, university, unit, criterion], i) => ({
+    id: `demo-${cls}-criterion-${i + 1}`, university, unit, criterion,
+    source: { kind: 'teacher', text: '체험용 가상 대학 기준' }, savedAt: updatedAt,
+  }));
+  return { students, assessments, mocks, targets, prescriptions, bank, criteria };
 }
 
 /** 샘플은 더하기만 한다: 같은 ID가 이미 있으면 그 자료를 덮지 않는다(자료 잃음 방지, 자료 관리 확인 필요 B 기본값). */
 export function addSample(data: Data, now = new Date()): Data {
-  const s = sampleData(now), out = { ...data };
-  for (const k of ['students', 'assessments', 'mocks', 'targets', 'prescriptions'] as const) {
+  const sampleStudent = data.students.find(s => s.sample);
+  const existing = data.assessments.find(a => a.sample)?.classId ?? (sampleStudent && classOf(sampleStudent.id));
+  const occupied = new Set(assessmentClasses(data));
+  for (const row of [...data.mocks, ...data.targets, ...data.prescriptions]) occupied.add(classOf(row.studentId));
+  const free = Array.from({ length: 99 }, (_, i) => '3-' + (i + 1)).find(id => !occupied.has(id));
+  const cls = existing ?? free;
+  if (!cls) throw new Error('샘플을 넣을 빈 반이 없어요');
+  const s = sampleData(now, cls), out = { ...data };
+  for (const k of SAMPLE_STORES) {
     const have = new Set(data[k].map(r => r.id));
-    out[k] = [...data[k], ...(s[k] as { id: string }[]).filter(r => !have.has(r.id))] as never;
+    out[k] = [...data[k], ...s[k].filter(r => !have.has(r.id)).map(r => ({ ...r, sample: true }))] as never;
   }
+  return out;
+}
+
+export const hasSample = (data: Data) => SAMPLE_STORES.some(k => data[k].some(r => r.sample));
+
+export function removeSample(data: Data): Data {
+  const out = { ...data };
+  for (const k of SAMPLE_STORES) out[k] = data[k].filter(row => !row.sample) as never;
+  // Keep linked records that a teacher used in a separate assessment or prescription.
+  const keepStudents = new Set([...out.mocks, ...out.targets, ...out.prescriptions].map(r => r.studentId));
+  const keepItems = new Set(out.prescriptions.flatMap(p => p.itemIds));
+  const keepAssessments = new Set(out.prescriptions.map(p => p.recheckAssessmentId));
+  out.assessments = data.assessments.filter(a => !a.sample || keepAssessments.has(a.id)).map(a =>
+    a.sample ? { ...a, sample: undefined } : a);
+  for (const a of out.assessments) {
+    for (const row of a.rows) keepStudents.add(row.studentId);
+    for (const row of a.difficulty ?? []) if (row.target.kind === 'student') keepStudents.add(row.target.id);
+  }
+  out.students = data.students.filter(s => !s.sample || keepStudents.has(s.id)).map(s =>
+    s.sample ? { ...s, sample: undefined } : s);
+  out.bank = data.bank.filter(q => !q.sample || keepItems.has(q.id)).map(q =>
+    q.sample ? { ...q, sample: undefined } : q);
   return out;
 }

@@ -35,6 +35,7 @@ export function Input() {
   const [filter, setFilter] = useState<Filter>('전체'), [showMap, setShowMap] = useState(false);
   const [edit, setEdit] = useState<Edit>(null), [merge, setMerge] = useState<Assessment | null>(null);
   const [error, setError] = useState(''), [done, setDone] = useState<Done | null>(null);
+  const [sampleBusy, setSampleBusy] = useState(false);
   const [view, setView] = useState<'paste' | 'review'>('paste');
   const [how, setHow] = useState<'paste' | 'excel'>('paste'), [fileName, setFileName] = useState(''), [fileErr, setFileErr] = useState('');
   const picker = useRef<HTMLInputElement>(null);
@@ -60,6 +61,16 @@ export function Input() {
     setInfo(i => ({ ...i, ...p.info }));
   };
   const fresh = () => { read(''); setInfo(BLANK); setExam(''); setView('paste'); };
+  const exploreSample = async () => {
+    setSampleBusy(true);
+    try {
+      const next = addSample(data);
+      await s.replaceAll(next);
+      const assessment = next.assessments.find(a => a.sample)!;
+      nav('/standards?' + new URLSearchParams({ class: assessment.classId, assessment: assessment.id }));
+    } catch { setError('샘플 자료를 열지 못했어요. 다시 눌러 주세요.'); }
+    finally { setSampleBusy(false); }
+  };
   const pick = (k: Kind) => { setKind(k); if (k !== 'mock') setHow('paste'); read(text, k); };
   // 엑셀은 모의고사 .xlsx만(F11). 읽은 표는 붙여넣기와 같은 검토 표로 보낸다.
   const openXlsx = async (f: File | undefined) => {
@@ -91,7 +102,7 @@ export function Input() {
     if (same) return setMerge(same);
     const editing = edit?.type === 'assessment' ? data.assessments.find(a => a.id === edit.id) : undefined;
     let a: Assessment;
-    if (mode === 'merge' && merge) a = { ...toAssessment(merge.id, info, usable, info.classId, merge), name: merge.name, subject: merge.subject, classId: merge.classId, unit: merge.unit, area: merge.area, date: merge.date };
+    if (mode === 'merge' && merge) a = { ...toAssessment(merge.id, info, usable, info.classId, merge), sample: undefined, name: merge.name, subject: merge.subject, classId: merge.classId, unit: merge.unit, area: merge.area, date: merge.date };
     else if (editing) a = toAssessment(editing.id, info, usable, info.classId, { ...editing, rows: editing.rows.filter(r => r.round !== info.round) }); // 고친 차수만 바꾼다
     else a = toAssessment(`a-${Date.now()}`, info, usable, info.classId);
     return save({ ...data, students, assessments: [...data.assessments.filter(x => x.id !== a.id), a] },
@@ -172,6 +183,7 @@ export function Input() {
               <li>{kind === 'mock' ? '학급 성적표에서 등급 표를 복사해요' : '강원아이로 화면에서 표를 머리글까지 함께 복사해요'}</li>
               <li>아래 칸에 붙여넣어요</li>
             </ol>
+            {meta.ready && !text && !edit && <button className="btn" style={{ marginBottom: 12 }} disabled={sampleBusy} onClick={() => void exploreSample()}>샘플 학급으로 진단 보기</button>}
             <div style={{ position: 'relative' }}>
               <textarea ref={area} className="input paste" placeholder="여기에 붙여넣어요" value={text} onChange={e => read(e.target.value)} aria-label="붙여넣을 표" />
               {text && <span className="caption muted" style={{ position: 'absolute', right: 12, bottom: 8 }}>{text.split('\n').filter(l => l.trim()).length}줄</span>}
@@ -187,10 +199,6 @@ export function Input() {
               ? <Confirm text="붙여넣은 글과 검토 표를 지울까요? 되돌릴 수 없어요" onYes={() => { fresh(); setConfirmClear(false); }} onNo={() => setConfirmClear(false)} />
               : <button className="link" style={{ paddingLeft: 0 }} onClick={() => setConfirmClear(true)}>붙여넣은 내용 지우기</button>)}
             </>}
-            {!text && !data.students.length && <div style={{ marginTop: 8 }}>
-              <button className="link" style={{ paddingLeft: 0 }} onClick={() => s.replaceAll(addSample(data))}>샘플 데이터 넣기</button>
-              <p className="caption muted">자료 관리의 샘플과 같아요{'\n'}연습용 가짜 학생 자료예요</p>
-            </div>}
           </div>
         </div>
 

@@ -124,7 +124,7 @@ export function Bank() {
   return (
     <main>
       <section className="band tint"><div className="wrap">
-        <button className="link" style={{ paddingLeft: 0 }} onClick={() => (fromCounsel ? nav(-1) : nav('/'))}>{fromCounsel ? '← 상담카드' : '← 처음 화면'}</button>
+        <button className="link" style={{ paddingLeft: 0 }} onClick={() => (fromCounsel ? nav(-1) : nav('/home'))}>{fromCounsel ? '← 상담카드' : '← 처음 화면'}</button>
         <p className="eyebrow">01 QUESTION FILE</p>
         <h1 className="h1">문항 파일 올리기</h1>
         <p className="desc">가진 문항 파일을 문항으로 나누고, 검토해서 문항 은행에 담아요</p>
@@ -159,7 +159,7 @@ export function Bank() {
                 <div className="file-row" aria-current={f === cur}>
                   <button className="grow file-pick" onClick={() => { setFile(f); setSel(null); setChecked(new Set()); }}>
                     <span className="title">{f}</span>
-                    <span className="caption muted">{d ? `${d.numPages}쪽 · ` : ''}문항 {its.length}개로 나눴어요 · 검토 끝남 {its.filter(b => b.status === '끝남').length}/{its.length}{d ? '' : '\n원본을 다시 올리면 경계를 고칠 수 있어요'}</span>
+                    <span className="caption muted">{d ? `${d.numPages}쪽 · ` : ''}문항 {its.length}개 · 검토 끝남 {its.filter(b => b.status === '끝남').length}/{its.length}{!d && its.some(b => b.box) && '\n원본을 다시 올리면 경계를 고칠 수 있어요'}</span>
                   </button>
                   {!mobile && <button className="link" onClick={() => setRemoving(f)}>이 파일 빼기</button>}
                 </div>
@@ -257,6 +257,9 @@ export function Bank() {
                   <PageView doc={doc} file={cur} page={pageNo} items={fileItems.filter(b => b.page === pageNo)} sel={sel} tool={tool}
                     onSelect={id => select(fileItems.find(b => b.id === id) ?? null)} onBox={onBox} onSplit={onSplit} onMerge={onMerge} onDraw={onDraw} />
                   <p className="caption muted">상자 모서리를 끌어 문항 경계를 고쳐요 · 빈 곳을 끌면 새 상자를 그려요{'\n'}나누기는 상자 안 자를 높이를 누르고, 합치기는 고른 상자 다음에 붙일 상자를 눌러요</p>
+                </> : fileItems.length > 0 && fileItems.every(b => b.text && !b.box) ? <>
+                  <h3 className="h3">문항 내용</h3>
+                  {fileItems.map(b => <p className="body-sm" style={{ marginTop: 12 }} key={b.id}>{b.no}. {b.text}</p>)}
                 </> : <>
                   <p className="body-sm">원본 쪽을 보려면 이 파일을 다시 올려요</p>
                   <p className="caption muted">원본 파일은 이 기기에 저장하지 않아요{'\n'}같은 이름의 파일을 올리면 나눈 문항은 그대로 두고 경계를 고칠 수 있어요</p>
@@ -298,7 +301,7 @@ function Info({ b, units, suggest, standards, saveErr, onPatch, onFinish, onNotI
   return (
     <div className="card" style={{ padding: 16 }}>
       <div className="row between"><h3 className="h3">{label(b)} 문항</h3><span className="tag">{b.status === '끝남' ? '✓ 검토 끝남' : '검토 필요'}</span></div>
-      <div className="q-preview">{b.image ? <img src={b.image} alt={`${label(b)} 잘린 문항`} /> : <span className="caption muted">미리보기 없음</span>}</div>
+      <div className="q-preview">{b.image ? <img src={b.image} alt={`${label(b)} 잘린 문항`} /> : <span className="body-sm">{b.text || '미리보기 없음'}</span>}</div>
       <div className="row" style={{ alignItems: 'flex-end' }}>
         <label className="field grow"><span className="label">출처 · 시험 이름</span>
           <input className="input" value={source} onChange={e => setSource(e.target.value)} onBlur={() => source !== b.source && onPatch({ source: source.trim() })} /></label>
@@ -338,6 +341,7 @@ function View({ b }: { b: BankItem }) {
   return (
     <div className="cell" style={{ marginBottom: 8 }}>
       {b.image && <img src={b.image} alt={`${label(b)} 잘린 문항`} style={{ width: '100%', border: '1px solid var(--hairline)' }} />}
+      {!b.image && b.text && <p className="body-sm">{b.text}</p>}
       {[['출처', `${b.source} ${b.no}번`], ['단원', b.unit || '–'], ['성취기준', b.standard ?? '–'], ['정답', b.answer ?? '–']].map(([k, v]) => <p key={k} className="body-sm"><span className="label">{k}</span> {v}</p>)}
       <p className="caption muted">경계 고치기와 단원·성취기준 고르기는 PC에서 할 수 있어요</p>
     </div>

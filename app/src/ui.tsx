@@ -33,7 +33,7 @@ export function TopBar({ onData }: { onData: () => void }) {
   return (
     <header className="topbar">
       <div className="wrap">
-        <button className="home" onClick={() => nav('/')}>AI-RO 브릿지</button>
+        <button className="home" onClick={() => nav('/home')}>AI-RO 브릿지</button>
         <Logo />
         <button className="btn end" onClick={onData}>자료 관리</button>
       </div>

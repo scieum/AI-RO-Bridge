@@ -9,7 +9,7 @@ export function Pending({ title }: { title: string }) {
   return (
     <main>
       <section className="band tint"><div className="wrap">
-        <button className="link" style={{ paddingLeft: 0 }} onClick={() => nav('/')}>← 처음 화면</button>
+        <button className="link" style={{ paddingLeft: 0 }} onClick={() => nav('/home')}>← 처음 화면</button>
         <h1 className="h1">{title}</h1>
         {student && <p className="title" style={{ marginTop: 8 }}><Name student={student} /> <span className="caption">{student.id}</span></p>}
         <p className="desc">이 화면은 다음 개발 단계에서 만들어요</p>

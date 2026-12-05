@@ -15,6 +15,7 @@ import { Student } from './screens/Student';
 import { Input } from './screens/Input';
 import { Diagnosis } from './screens/Diagnosis';
 import { Criteria } from './screens/Criteria';
+import { UnitDiagnosis } from './screens/UnitDiagnosis';
 
 function App() {
   const { phase } = useSession();
@@ -26,10 +27,11 @@ function App() {
       <TopBar onData={open} />
       <Routes>
         <Route path="/" element={<Home onData={open} />} />
+        <Route path="/home" element={<Home onData={open} />} />
         <Route path="/counsel/:sid?" element={<Counsel />} />
         <Route path="/input" element={<Input />} />
         <Route path="/diagnosis" element={<Diagnosis />} />
-        <Route path="/standards" element={<Pending title="성취기준 진단" />} />
+        <Route path="/standards" element={<UnitDiagnosis />} />
         <Route path="/criteria" element={<Criteria />} />
         <Route path="/minimum" element={<Minimum />} />
         <Route path="/student/:sid?" element={<Student />} />

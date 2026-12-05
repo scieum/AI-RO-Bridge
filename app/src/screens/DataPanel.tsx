@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { backupFileName, maskName, parseBackup, toBackup } from '../domain/backup';
-import { addSample } from '../domain/sample';
+import { addSample, hasSample, removeSample } from '../domain/sample';
 import { emptyData, type Data } from '../domain/types';
 import { useSession } from '../store/session';
-import { useMask } from '../ui';
+import { Confirm, useMask } from '../ui';
 import { ChangePassword } from './Lock';
 
 /** 자료 관리 — runs/2026-12-04-자료관리/plan/02-spec.md. PC는 오른쪽 패널(480), 모바일은 전체 화면. 모달·confirm 창 없음. */
@@ -21,6 +21,7 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
   const [changed, setChanged] = useState(false);
   const [msg, setMsg] = useState<Partial<Record<'down' | 'up' | 'sample' | 'del', string>>>({});
   const [pending, setPending] = useState<Data | null>(null);
+  const [confirmSample, setConfirmSample] = useState(false), [sampleBusy, setSampleBusy] = useState(false);
   const [delStep, setDelStep] = useState<1 | 2>(1), [deleted, setDeleted] = useState(false);
   const file = useRef<HTMLInputElement>(null), head = useRef<HTMLHeadingElement>(null);
 
@@ -46,9 +47,17 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
     try { await s.replaceAll(pending!); setPending(null); setDeleted(false); setMsg(m => ({ ...m, up: '백업을 불러왔어요' })); }
     catch { setMsg(m => ({ ...m, up: '! 불러오지 못했어요\n지금 자료는 그대로예요' })); }
   };
-  const sample = async () => {
-    try { await s.replaceAll(addSample(data)); setDeleted(false); setMsg(m => ({ ...m, sample: '샘플 자료를 넣었어요' })); }
-    catch { setMsg(m => ({ ...m, sample: '! 샘플을 넣지 못했어요\n다시 눌러 주세요' })); }
+  const sample = async (remove: boolean) => {
+    if (sampleBusy) return;
+    setSampleBusy(true); setConfirmSample(false);
+    try {
+      const next = remove ? removeSample(data) : addSample(data);
+      await s.replaceAll(next);
+      setDeleted(false);
+      const message = remove ? '샘플 자료를 지웠어요' : next.assessments.find(a => a.sample)?.classId + '반 샘플 자료를 넣었어요';
+      setMsg(m => ({ ...m, sample: message }));
+    } catch { setMsg(m => ({ ...m, sample: '! 샘플 자료를 변경하지 못했어요\n다시 눌러 주세요' })); }
+    finally { setSampleBusy(false); }
   };
   const removeAll = async () => {
     try { await s.replaceAll(emptyData()); setDelStep(1); setDeleted(true); setMsg(m => ({ ...m, del: undefined })); }
@@ -116,9 +125,11 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
             <div className="card">
               <p className="eyebrow">03 SAMPLE</p>
               <h3 className="h3">샘플 자료</h3>
-              <p className="desc body-sm">예시 학급 자료로 화면을 먼저 둘러봐요</p>
-              {!total && <p className="caption muted">처음이면 샘플 자료로 둘러봐요</p>}
-              <button className="btn block" style={{ marginTop: 16 }} onClick={sample}>샘플 자료 불러오기</button>
+              <p className="desc body-sm">가상 학생 12명의 평가와 모의고사로 진단·상담·학습지 인쇄를 체험해요</p>
+              <button className="btn block" style={{ marginTop: 16 }} disabled={sampleBusy} onClick={() => void sample(false)}>샘플 자료 불러오기</button>
+              {hasSample(data) && (confirmSample
+                ? <Confirm text="불러온 샘플 자료를 지울까요? 직접 넣은 자료에 연결된 학생과 문항은 보관해요." onYes={() => void sample(true)} onNo={() => setConfirmSample(false)} />
+                : <button className="link" disabled={sampleBusy} onClick={() => setConfirmSample(true)}>샘플 자료만 지우기</button>)}
               <p className="caption muted" style={{ marginTop: 8 }}>샘플 학생은 실제 학생이 아니에요{'\n'}지금 자료는 지우지 않고 더해요</p>
               {msg.sample && <p className="caption alert" role="status">{msg.sample}</p>}
             </div>

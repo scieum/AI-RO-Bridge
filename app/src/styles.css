@@ -334,3 +334,10 @@ p, span, label, td, th { white-space: pre-line; word-break: keep-all; text-wrap:
 .q-preview img { width: 100%; display: block; }
 .unit-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr)); gap: 0 24px; margin-top: 12px; }
 .unit-line { min-height: 44px; border-bottom: 1px solid var(--hairline-soft); }
+.unit-pick { display: grid; gap: 6px; overflow-wrap: anywhere; }
+.unit-pick[aria-pressed='true'] { background: var(--tint); }
+.unit-pick .fill { background: var(--ink); }
+.unit-scroll { overflow-x: auto; }
+.unit-scroll caption { text-align: left; }
+.unit-screen a.link { display: inline-flex; align-items: center; gap: 4px; }
+.unit-screen select.input { width: auto; }

@@ -1,0 +1,14 @@
+{
+  "G1": {
+    "status": "pass",
+    "violations": [],
+    "hold": [],
+    "at": "2026-12-05T12:08:11.170Z"
+  },
+  "G2": {
+    "status": "pass",
+    "violations": [],
+    "hold": [],
+    "at": "2026-12-05T12:09:04.276Z"
+  }
+}

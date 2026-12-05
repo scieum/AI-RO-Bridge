@@ -9,6 +9,10 @@ const avg = (xs: number[]) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.len
 const median = (xs: number[]) => { if (!xs.length) return NaN; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 export const isAbsent = (r: AssessmentRow) => r.absent || (r.rate === null && r.seconds === null);
+export function latestRound(assessment: Assessment): Assessment {
+  const round = assessment.rows.reduce((latest, row) => Math.max(latest, row.round), 1);
+  return { ...assessment, rows: assessment.rows.filter(row => row.round === round) };
+}
 /** 학생마다 가장 마지막 차수 줄. */
 export function latestRows(a: Assessment): AssessmentRow[] {
   const m = new Map<string, AssessmentRow>();
@@ -48,9 +52,10 @@ export function unitRates(data: Data, studentId: string, onlyLow = false): WeakU
   const seen = new Set<string>(), out: WeakUnit[] = [];
   for (const a of [...data.assessments].sort((x, y) => y.date.localeCompare(x.date))) {
     if (seen.has(a.unit)) continue;
-    seen.add(a.unit);
     const r = latestRows(a).find(x => x.studentId === studentId);
-    if (r && r.rate !== null && (!onlyLow || signalsOf(a, r).low)) out.push({ assessmentId: a.id, unit: a.unit, area: a.area, rate: r.rate });
+    if (!r) continue;
+    seen.add(a.unit);
+    if (!isAbsent(r) && r.rate !== null && (!onlyLow || signalsOf(a, r).low)) out.push({ assessmentId: a.id, unit: a.unit, area: a.area, rate: r.rate });
   }
   return out.sort((x, y) => x.rate - y.rate);
 }

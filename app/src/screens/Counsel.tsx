@@ -14,7 +14,7 @@ import { AiroTag, Chip, MaskTag, Name, Unchecked, useMask } from '../ui';
 
 // 학생 화면에서 왔으면 학생 화면이 처음 들어온 화면(back)을 되돌려 준다(학생화면 설계서 영역 2).
 const BACK: Record<string, [string, (sid: string, back: string | null) => string]> = {
-  min: ['← 수능최저 차이', sid => `/minimum?s=${sid}`], student: ['← 학생 화면', (sid, back) => `/student/${sid}${back ? `?from=${back}` : ''}`], std: ['← 성취기준 진단', () => '/standards'],
+  min: ['← 수능최저 차이', sid => `/minimum?s=${sid}`], student: ['← 학생 화면', (sid, back) => `/student/${sid}${back ? `?from=${back}` : ''}`], std: ['← 단원·난이도 진단', () => '/standards'],
 };
 type Paper = 'white' | 'pink' | 'green' | 'sky';
 const PAPERS: [Paper, string][] = [['white', '흰색'], ['pink', '핑크'], ['green', '그린'], ['sky', '스카이블루']];
@@ -129,7 +129,7 @@ function Sheet({ v }: { v: View }) {
 export function Counsel() {
   const { sid = '' } = useParams(), [params] = useSearchParams(), nav = useNavigate();
   const data = useData(), s = useSession();
-  const [back, backTo] = BACK[params.get('from') ?? ''] ?? ['← 처음 화면', () => '/'];
+  const [back, backTo] = BACK[params.get('from') ?? ''] ?? ['← 처음 화면', () => '/home'];
   const student = data.students.find(x => x.id === sid);
   const last = data.prescriptions.filter(p => p.studentId === sid).sort((a, b) => b.date.localeCompare(a.date))[0];
   const [tab, setTab] = useState<'card' | 'sheet'>('card');

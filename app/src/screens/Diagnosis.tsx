@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { classStats, isAbsent, LOW_GAP, LOW_RATE, RUSH_RATIO, signalsOf } from '../domain/signals';
+import { classStats, isAbsent, latestRound, LOW_GAP, LOW_RATE, RUSH_RATIO, signalsOf } from '../domain/signals';
+import { assessmentClasses, assessmentsForClass } from '../domain/unitDiagnosis';
 import { byStudentId, classOf, type Assessment } from '../domain/types';
 import { useData, useSetting } from '../store/session';
 import { AiroTag, MaskTag, Name } from '../ui';
@@ -13,8 +14,6 @@ const fmtSec = (s: number) => { const r = Math.round(s), m = Math.floor(r / 60);
 const pct = (n: number) => `${Math.round(n)}%`;
 const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '-' : '±'}${Math.abs(Math.round(n))}%p`;
 
-/** 한 평가에 차수가 여럿이면 가장 최근 차수만 본다(결정 ②). */
-const lastRound = (a: Assessment): Assessment => { const r = Math.max(1, ...a.rows.map(x => x.round)); return { ...a, rows: a.rows.filter(x => x.round === r) }; };
 
 function Distribution({ a, avg }: { a: Assessment; avg: number }) {
   const taken = a.rows.filter(r => !isAbsent(r)), absent = a.rows.length - taken.length;
@@ -59,13 +58,13 @@ export function Diagnosis() {
   const [lastClass, setLastClass] = useSetting<string | null>('lastClass', null);
   const [filter, setFilter] = useState<Filter>('전체');
   const from = params.get('from');
-  const [backLabel, backTo] = from === 'input' ? ['← 자료 넣기', '/input'] : ['← 처음 화면', '/'];
+  const [backLabel, backTo] = from === 'input' ? ['← 자료 넣기', '/input'] : ['← 처음 화면', '/home'];
 
-  const classes = [...new Set([...data.students.map(s => classOf(s.id)), ...data.assessments.map(a => a.classId)])].sort((a, b) => byStudentId(`${a}-0`, `${b}-0`));
+  const classes = assessmentClasses(data);
   const want = params.get('class') ?? lastClass;
   const cls = want && classes.includes(want) ? want : classes[0];
   const moved = want && cls && want !== cls ? want : null;
-  const list = data.assessments.filter(a => a.classId === cls).sort((a, b) => b.date.localeCompare(a.date));
+  const list = assessmentsForClass(data.assessments, cls);
   const picked = list.find(a => a.id === params.get('assessment')) ?? list[0];
   const rounds = picked ? new Set(picked.rows.map(r => r.round)) : new Set();
   const students = data.students.filter(s => classOf(s.id) === cls);
@@ -95,7 +94,7 @@ export function Diagnosis() {
           <select id="d-assessment" className="input" value={picked?.id ?? ''} disabled={!list.length} onChange={e => { go({ assessment: e.target.value }); setFilter('전체'); }}>
             {list.length ? list.map(a => <option key={a.id} value={a.id}>평가 · {a.name}</option>) : <option value="">평가 없음</option>}
           </select>
-          {rounds.size > 1 && <p className="caption muted">{Math.max(...(rounds as Set<number>))}차 결과예요{'\n'}1차와 나란히 보기는 성취기준별로 보기에서</p>}
+          {rounds.size > 1 && <p className="caption muted">{Math.max(...(rounds as Set<number>))}차 결과예요{'\n'}1차와 나란히 보기는 단원·난이도 진단에서</p>}
         </div>
       </div>
       {moved && <p className="caption muted" style={{ marginTop: 4 }}>마지막으로 본 {moved} 자료가 없어 {cls}을 열었어요</p>}
@@ -111,7 +110,7 @@ export function Diagnosis() {
     </main>
   );
 
-  const a = lastRound(picked), st = classStats(a);
+  const a = latestRound(picked), st = classStats(a);
   const hasTime = a.rows.some(r => r.seconds !== null), perQ = a.questions > 0;
   const timeLabel = perQ ? '문제당 풀이시간' : '풀이시간';
   const taken = a.rows.filter(r => !isAbsent(r)).length, absent = a.rows.length - taken, total = Math.max(students.length, a.rows.length);
@@ -173,7 +172,7 @@ export function Diagnosis() {
             <p><b>미응시</b> · 학습수준·종합결과에 미응시, 또는 정답률·풀이시간이 모두 빈칸</p>
             <p className="caption muted">이 평가에 적용한 값 · 학급 평균 {Number.isNaN(st.avgRate) ? '–' : pct(st.avgRate)} · {timeLabel} 중앙값 {median}</p>
           </div>
-          <button className="link" style={{ paddingLeft: 0, marginTop: 8 }} onClick={() => nav(`/standards?class=${cls}&assessment=${picked.id}&from=diag`)}>성취기준별로 보기 ›</button>
+          <button className="link" style={{ paddingLeft: 0, marginTop: 8 }} onClick={() => nav(`/standards?class=${cls}&assessment=${picked.id}&from=diag`)}>단원·난이도 진단 ›</button>
         </div>
 
         <div className="stack">

@@ -146,7 +146,7 @@ export function toAssessment(id: string, info: AssessmentInfo, rows: Cells[], cl
     return [{ studentId: sid, round: info.round, rate, seconds, level: (c.level ?? '').trim() || null, absent }];
   });
   const keep = (base?.rows ?? []).filter(r => !fresh.some(f => f.studentId === r.studentId && f.round === r.round));
-  return { id, name: info.name, subject: info.subject, classId: info.classId, area: info.area, unit: info.unit || info.name, date: info.date, questions: base?.questions ?? 0, rows: [...keep, ...fresh] };
+  return { ...base, id, name: info.name, subject: info.subject, classId: info.classId, area: info.area, unit: info.unit || info.name, date: info.date, questions: base?.questions ?? 0, rows: [...keep, ...fresh] };
 }
 export function toMocks(exam: string, rows: Cells[], classId: string): Mock[] {
   return rows.flatMap(c => {

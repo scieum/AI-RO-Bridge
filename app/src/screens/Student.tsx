@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { examsByRecent } from '../domain/minimum';
 import { criterionText, delta, latestMock, rxChanges, targetRows, type Change } from '../domain/student';
-import type { Data } from '../domain/types';
+import { classOf, type Data } from '../domain/types';
+import { unitRates } from '../domain/signals';
 import { useData } from '../store/session';
 import { AiroTag, Chip, MaskTag, Name, Unchecked } from '../ui';
 import { schoolYearStart } from './Home';
@@ -10,7 +11,7 @@ import { schoolYearStart } from './Home';
 /** 학생 화면(F3·F6~F10) — runs/2026-12-04-학생화면/plan/02-spec.md, 승인 안2(시간 중심, 위에서 아래로). 보기만 하고 고치지 않는다. */
 
 const BACK: Record<string, [string, (sid: string) => string]> = {
-  diag: ['← 진단', () => '/diagnosis'], std: ['← 성취기준 진단', () => '/standards'], min: ['← 수능최저 차이', sid => `/minimum?s=${sid}`],
+  diag: ['← 진단', () => '/diagnosis'], std: ['← 단원·난이도 진단', () => '/standards'], min: ['← 수능최저 차이', sid => `/minimum?s=${sid}`],
 };
 const GRADE_KEYS = ['국어', '수학', '영어', '한국사', '탐구1', '탐구2'] as const;
 const PAD_T = 22, PAD_B = 8; // 점 위 숫자 자리, 아래 여백
@@ -136,18 +137,25 @@ function ChangeView({ c }: { c: Change }) {
   );
 }
 
+function StudentUnits({ data, sid }: { data: Data; sid: string }) {
+  const units = unitRates(data, sid);
+  return units.length ? <ul>{units.map(u => <li key={u.assessmentId}>{u.unit || '단원 미입력'} · {u.rate}%</li>)}</ul>
+    : <p className="body-sm">이 학생의 단원별 정답률이 없어요</p>;
+}
+
 export function Student() {
   const { sid = '' } = useParams(), [params] = useSearchParams(), nav = useNavigate(), data = useData();
   const from = params.get('from') ?? '';
-  const [back, backTo] = BACK[from] ?? ['← 처음 화면', () => '/'];
+  const [back, backTo] = BACK[from] ?? ['← 처음 화면', () => '/home'];
   const student = data.students.find(s => s.id === sid);
-  const backBtn = <button className="link" style={{ paddingLeft: 0 }} onClick={() => nav(backTo(sid))}>{back}</button>;
+  const unitUrl = '/standards?' + (params.get('selection') ?? new URLSearchParams({ class: classOf(sid) }));
+  const backBtn = <button className="link" style={{ paddingLeft: 0 }} onClick={() => nav(from === 'std' ? unitUrl : backTo(sid))}>{back}</button>;
   if (!student) return (
     <main>
       <section className="band tint"><div className="wrap"><p className="eyebrow">01 STUDENT</p>{backBtn}<h1 className="h1">학생 화면</h1></div></section>
       <section className="band panel"><div className="wrap"><div className="card stack" style={{ maxWidth: 560 }}>
         <h2 className="h3">볼 학생을 골라요</h2>
-        <p className="desc">성취기준 진단이나 수능최저 차이 화면에서 학생 이름을 눌러요</p>
+        <p className="desc">단원·난이도 진단이나 수능최저 차이 화면에서 학생 이름을 눌러요</p>
         <div><button className="btn" onClick={() => nav('/minimum')}>수능최저 차이로 가기</button></div>
       </div></div></section>
     </main>
@@ -174,14 +182,13 @@ export function Student() {
 
       <section className="band panel"><div className="wrap"><div className="card">
         <p className="eyebrow">02 DIAGNOSIS</p>
-        <h3 className="h3">지금 먼저 볼 성취기준</h3>
-        <p className="desc">학급 평균보다 낮은 성취기준 중 정답률 낮은 3개예요</p>
-        {/* shortcut: 성취기준(items·standards) 자료를 읽는 붙여넣기가 아직 없어 늘 빈 상태. 강원아이로 양식이 오면 채운다(확인 필요 D). */}
+        <h3 className="h3">단원별 정답률</h3>
+        <p className="desc">단원마다 이 학생의 최근 평가 결과를 정답률 낮은 순으로 봐요</p>
         <div className="stack" style={{ marginTop: 16 }}>
-          {hasAiro ? <><p className="body-sm">이 학생의 성취기준별 정답률이 없어요</p><p className="caption muted">강원아이로 학생 상세나 종합 결과를 붙여넣으면 채워져요</p></>
+          {hasAiro ? <StudentUnits data={data} sid={sid} />
             : <><p className="body-sm">강원아이로 평가 결과가 없어요</p><div><button className="btn" onClick={() => nav('/input')}>강원아이로 학생별 결과 붙여넣기</button></div></>}
         </div>
-        <button className="link" style={{ paddingLeft: 0, marginTop: 8 }} onClick={() => nav('/standards')}>성취기준 진단에서 모두 보기 ›</button>
+        <button className="link" style={{ paddingLeft: 0, marginTop: 8 }} onClick={() => nav(unitUrl)}>단원·난이도 진단에서 모두 보기 ›</button>
       </div></div></section>
 
       <section className="band panel" style={{ paddingTop: 0 }}><div className="wrap counsel-grid">
