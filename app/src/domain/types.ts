@@ -30,6 +30,7 @@ export interface Prescription extends SampleRecord { id: string; studentId: stri
  * 원본 PDF는 저장하지 않는다: 다시 열면 같은 이름의 파일을 올려야 경계를 고칠 수 있다.
  */
 export interface BankItem extends SampleRecord {
+  grade?: string; semester?: string; subject?: string;
   id: string; unit: string; standard: string | null; status: '검토 필요' | '끝남' | '문항 아님'; source: string; no: number; text?: string; image?: string; points?: number;
   file?: string; page?: number; box?: [number, number, number, number]; answer?: string;
 }

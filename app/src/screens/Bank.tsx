@@ -3,8 +3,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { canFinish, dragBox, findBoxes, mergeBoxes, sourceFromFile, splitBox, suggestUnit, type Box } from '../domain/bank';
 import type { BankItem } from '../domain/types';
-import { crop, forgetPages, openPdf, pageCanvas, pageText } from '../pdf';
+import { colorIndexBoxes, crop, forgetPages, openPdf, pageCanvas, pageText } from '../pdf';
 import { useData, useSession } from '../store/session';
+import { BankClassification, type Classification } from './BankClassification';
 
 /** 문항 파일 올리기(F18, P2) — runs/2026-12-04-문항은행/plan/02-spec.md. 파일은 이 기기 브라우저 안에서만 연다. */
 
@@ -16,6 +17,19 @@ type Tool = 'edit' | 'split' | 'merge';
 const byPlace = (a: BankItem, b: BankItem) => (a.page ?? 0) - (b.page ?? 0) || ((a.box?.[0] ?? 0) >= 0.5 ? 1 : 0) - ((b.box?.[0] ?? 0) >= 0.5 ? 1 : 0) || (a.box?.[1] ?? 0) - (b.box?.[1] ?? 0);
 const newId = () => `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 const label = (b: BankItem) => `${String(b.no).padStart(2, '0')}번`;
+
+async function detectPage(doc: PDFDocumentProxy, file: string, page: number, firstNo: number, existing: BankItem[] = []) {
+  const text = findBoxes(await pageText(doc, page));
+  const canvas = await pageCanvas(doc, file, page);
+  const candidates = text.length ? text : colorIndexBoxes(canvas).map((box, i) => ({ box, no: firstNo + i }));
+  return candidates.filter(({ box: [x,y,w,h] }) => !existing.some(({ box }) => {
+    if (!box) return false;
+    const [a,b,c,d] = box;
+    const overlap = Math.max(0, Math.min(x+w,a+c)-Math.max(x,a)) * Math.max(0, Math.min(y+h,b+d)-Math.max(y,b));
+    return overlap > 0.5 * Math.min(w*h,c*d);
+  })).map(({ no, box }): BankItem => ({ id: newId(), unit: '', standard: null, status: '검토 필요', source: sourceFromFile(file),
+    no, image: crop(canvas, box), file, page, box }));
+}
 
 export function Bank() {
   const data = useData(), s = useSession(), nav = useNavigate(), [params] = useSearchParams();
@@ -39,10 +53,10 @@ export function Bank() {
   const [scanned, setScanned] = useState<Record<string, number[]>>({});
   const [removing, setRemoving] = useState<string | null>(null);
   const [saveErr, setSaveErr] = useState(false);
+  const [scanMessage, setScanMessage] = useState('');
   const history = useRef(new Map<string, BankItem[][]>());
   const picker = useRef<HTMLInputElement>(null);
   const doc = cur ? docs.get(cur) : undefined;
-  const units = useMemo(() => [...new Set(data.assessments.map(a => a.unit).filter(Boolean))].sort(), [data.assessments]);
   const standards = (data.standards as { code?: string; name?: string }[]).filter(x => x?.code);
 
   /** 저장: 고친 파일의 문항 묶음을 되돌리기용으로 쌓는다. 저장에 실패하면 화면 입력은 그대로 둔다. */
@@ -61,7 +75,7 @@ export function Bank() {
 
   async function upload(f: File | undefined) {
     if (!f) return;
-    setErr(null);
+    setErr(null); setScanMessage('');
     if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') return setErr('type');
     let d: PDFDocumentProxy;
     try { d = await openPdf(await f.arrayBuffer()); } catch { return setErr('open'); }
@@ -69,16 +83,29 @@ export function Bank() {
     if (data.bank.some(b => b.file === f.name)) return; // 다시 연 원본: 나눈 문항은 그대로 두고 경계만 다시 고칠 수 있게 한다.
     stop.current = false;
     const out: BankItem[] = [], noText: number[] = [];
-    for (let n = 1; n <= d.numPages && !stop.current; n++) {
+    try { for (let n = 1; n <= d.numPages && !stop.current; n++) {
       setBusy({ page: n, total: d.numPages });
-      const qs = findBoxes(await pageText(d, n));
-      if (!qs.length) { noText.push(n); continue; }
-      const c = await pageCanvas(d, f.name, n);
-      for (const q of qs) out.push({ id: newId(), unit: '', standard: null, status: '검토 필요', source: sourceFromFile(f.name), no: q.no, image: crop(c, q.box), file: f.name, page: n, box: q.box });
-    }
-    setBusy(null); setScanned(x => ({ ...x, [f.name]: noText }));
+      const found = await detectPage(d, f.name, n, out.length + 1);
+      if (!found.length) noText.push(n);
+      out.push(...found);
+    } } catch { setErr('open'); return; } finally { setBusy(null); }
+    setScanned(x => ({ ...x, [f.name]: noText }));
     await save([...data.bank, ...out], null);
     setTab('검토 필요'); select(out[0] ?? null); if (!out.length) setPageNo(1);
+  }
+
+  async function scanCurrentPage() {
+    if (!cur || !doc || busy) return;
+    setBusy({ page: pageNo, total: doc.numPages });
+    try {
+      const existing = data.bank.filter(b => b.file === cur && b.page === pageNo);
+      const added = await detectPage(doc, cur, pageNo, Math.max(0, ...fileItems.map(b => b.no)) + 1, existing);
+      if (!added.length) { setScanMessage(`${pageNo}쪽에서 새 문항 경계를 찾지 못했어요.`); return; }
+      if (!await save([...data.bank, ...added])) { setScanMessage('문항을 저장하지 못했어요. 다시 시도해 주세요.'); return; }
+      setScanned(x => ({ ...x, [cur]: (x[cur] ?? []).filter(n => n !== pageNo) }));
+      setTab('검토 필요'); select(added[0]); setScanMessage(`${pageNo}쪽에서 문항 ${added.length}개를 추가했어요.`);
+    } catch { setScanMessage(`${pageNo}쪽을 읽지 못했어요. 원본 PDF를 다시 열어 주세요.`); }
+    finally { setBusy(null); }
   }
 
   async function removeFile(f: string) {
@@ -157,11 +184,11 @@ export function Bank() {
             return (
               <div key={f}>
                 <div className="file-row" aria-current={f === cur}>
-                  <button className="grow file-pick" onClick={() => { setFile(f); setSel(null); setChecked(new Set()); }}>
+                  <button className="grow file-pick" disabled={!!busy} onClick={() => { setFile(f); setPageNo(1); setScanMessage(''); setSel(null); setChecked(new Set()); }}>
                     <span className="title">{f}</span>
                     <span className="caption muted">{d ? `${d.numPages}쪽 · ` : ''}문항 {its.length}개 · 검토 끝남 {its.filter(b => b.status === '끝남').length}/{its.length}{!d && its.some(b => b.box) && '\n원본을 다시 올리면 경계를 고칠 수 있어요'}</span>
                   </button>
-                  {!mobile && <button className="link" onClick={() => setRemoving(f)}>이 파일 빼기</button>}
+                  {!mobile && <button className="link" disabled={!!busy} onClick={() => setRemoving(f)}>이 파일 빼기</button>}
                 </div>
                 {removing === f && (
                   <div className="confirm-band">
@@ -201,9 +228,15 @@ export function Bank() {
           <h2 className="h2">나눈 문항 검토하기</h2>
           <p className="desc">자동으로 나눈 경계가 맞는지 보고 고쳐요{'\n'}검토를 끝낸 문항만 학습지에 담겨요</p>
           {holes.length > 0 && !mobile && (
-            <div className="fail-band row">
-              <p className="body-sm grow">글자를 읽을 수 없는 쪽이 {holes.length}개 있어요 · 가운데 쪽에서 경계를 직접 그려요</p>
-              {holes.map(n => <button key={n} className="link" onClick={() => setPageNo(n)}>{n}쪽</button>)}
+            <div className="bank-page-notice">
+              <p className="title">문항 경계를 찾지 못한 쪽이 {holes.length}개 있어요</p>
+              <p className="body-sm muted">쪽을 선택한 뒤 미리보기에서 문항의 경계를 직접 그려 주세요.</p>
+              <label>검토할 쪽
+                <select className="input" value={holes.includes(pageNo) ? pageNo : ''} onChange={e => { setSel(null); setPageNo(Number(e.target.value)); }}>
+                  <option value="" disabled>쪽 선택</option>
+                  {holes.map(n => <option key={n} value={n}>{n}쪽</option>)}
+                </select>
+              </label>
             </div>
           )}
           <div className={mobile ? 'stack' : 'bank-grid'} style={{ marginTop: 24 }}>
@@ -233,9 +266,9 @@ export function Bank() {
                 ))}
               </div>
               {checkedItems.length > 0 && (
-                <Batch items={checkedItems} units={units} hasStandards={standards.length > 0}
+                <Batch items={checkedItems} hasStandards={standards.length > 0}
                   onClear={() => setChecked(new Set())}
-                  onUnit={u => void save(data.bank.map(b => (checked.has(b.id) ? { ...b, unit: u } : b)))}
+                  onClassify={v => save(data.bank.map(b => checked.has(b.id) ? { ...b, grade: v.grade ?? b.grade, semester: v.semester ?? b.semester, subject: v.subject ?? b.subject, unit: v.unit } : b))}
                   onFinish={() => void finish(checkedItems.map(b => b.id))} />
               )}
             </div>
@@ -250,10 +283,12 @@ export function Bank() {
                       <button className="link" aria-label="다음 쪽" disabled={pageNo >= doc.numPages} onClick={() => setPageNo(p => p + 1)}>›</button>
                     </span>
                     <span className="row">
+                      <button className="btn primary" onClick={() => void scanCurrentPage()}>이 쪽 자동 나누기</button>
                       {([['edit', '경계 고치기'], ['split', '나누기'], ['merge', '합치기']] as [Tool, string][]).map(([k, t]) => <button key={k} className={`btn${tool === k ? ' strong' : ''}`} aria-pressed={tool === k} onClick={() => setTool(k)}>{t}</button>)}
                       <button className="btn" disabled={!history.current.get(cur)?.length} onClick={undo}>되돌리기</button>
                     </span>
                   </div>
+                  {scanMessage && <p role="status" className="caption">{scanMessage}</p>}
                   <PageView doc={doc} file={cur} page={pageNo} items={fileItems.filter(b => b.page === pageNo)} sel={sel} tool={tool}
                     onSelect={id => select(fileItems.find(b => b.id === id) ?? null)} onBox={onBox} onSplit={onSplit} onMerge={onMerge} onDraw={onDraw} />
                   <p className="caption muted">상자 모서리를 끌어 문항 경계를 고쳐요 · 빈 곳을 끌면 새 상자를 그려요{'\n'}나누기는 상자 안 자를 높이를 누르고, 합치기는 고른 상자 다음에 붙일 상자를 눌러요</p>
@@ -268,8 +303,8 @@ export function Bank() {
               </div>
             )}
 
-            {!mobile && (item ? <Info key={item.id} b={item} units={units} suggest={suggestUnit(data.bank, item)} standards={standards} saveErr={saveErr}
-              onPatch={p => void patch(item.id, p)} onFinish={() => void finish([item.id])}
+            {!mobile && (item ? <Info key={item.id} b={item} suggest={suggestUnit(data.bank, item)} standards={standards} saveErr={saveErr}
+              onPatch={p => patch(item.id, p)} onFinish={() => void finish([item.id])}
               onNotItem={() => { void save(data.bank.filter(b => b.id !== item.id)); select(null); }}
               onNext={() => { const i = shown.findIndex(b => b.id === item.id); select(shown[i + 1] ?? shown[0] ?? null); }} />
               : <div className="card" style={{ padding: 16 }}><p className="body-sm muted">왼쪽 목록이나 가운데 상자에서 문항을 골라요</p></div>)}
@@ -292,9 +327,9 @@ export function Bank() {
 }
 
 /** 4-c 문항 정보(PC). 글자 칸은 칸을 떠날 때 저장한다. */
-function Info({ b, units, suggest, standards, saveErr, onPatch, onFinish, onNotItem, onNext }: {
-  b: BankItem; units: string[]; suggest: string | null; standards: { code?: string; name?: string }[]; saveErr: boolean;
-  onPatch: (p: Partial<BankItem>) => void; onFinish: () => void; onNotItem: () => void; onNext: () => void;
+function Info({ b, suggest, standards, saveErr, onPatch, onFinish, onNotItem, onNext }: {
+  b: BankItem; suggest: string | null; standards: { code?: string; name?: string }[]; saveErr: boolean;
+  onPatch: (p: Partial<BankItem>) => Promise<boolean>; onFinish: () => void; onNotItem: () => void; onNext: () => void;
 }) {
   const [source, setSource] = useState(b.source), [no, setNo] = useState(String(b.no)), [answer, setAnswer] = useState(b.answer ?? '');
   const ready = canFinish({ ...b, source });
@@ -309,14 +344,9 @@ function Info({ b, units, suggest, standards, saveErr, onPatch, onFinish, onNotI
           <input className="input" inputMode="numeric" value={no} onChange={e => setNo(e.target.value.replace(/\D/g, ''))} onBlur={() => no && Number(no) !== b.no && onPatch({ no: Number(no) })} /></label>
       </div>
       {!source.trim() && <p className="caption">출처를 적어야 검토를 끝낼 수 있어요</p>}
-      <label className="field"><span className="label">단원</span>
-        <select className="input" value={b.unit} disabled={!units.length} onChange={e => onPatch({ unit: e.target.value })}>
-          <option value="">단원을 골라요</option>{units.map(u => <option key={u}>{u}</option>)}
-        </select></label>
-      {!units.length ? <p className="caption muted">고를 단원이 없어요{'\n'}강원아이로 학생별 결과를 붙여넣으면 단원이 채워져요</p>
-        : !b.unit && <>
-          {/* 제안은 누르기 전까지 값으로 들어가지 않는다(스펙 4-c). 지금 고를 수 있는 단원일 때만 */}
-          {suggest && units.includes(suggest) && <div className="row between">
+      <BankClassification key={JSON.stringify([b.grade,b.semester,b.subject,b.unit])} initial={b} apply={onPatch} />
+      {!b.unit && <>
+          {suggest && <div className="row">
             <span className="row"><span className="tag muted">제안</span><span className="body-sm muted">{suggest}</span></span>
             <button className="link" onClick={() => onPatch({ unit: suggest })}>이 제안 쓰기</button>
           </div>}
@@ -342,23 +372,19 @@ function View({ b }: { b: BankItem }) {
     <div className="cell" style={{ marginBottom: 8 }}>
       {b.image && <img src={b.image} alt={`${label(b)} 잘린 문항`} style={{ width: '100%', border: '1px solid var(--hairline)' }} />}
       {!b.image && b.text && <p className="body-sm">{b.text}</p>}
-      {[['출처', `${b.source} ${b.no}번`], ['단원', b.unit || '–'], ['성취기준', b.standard ?? '–'], ['정답', b.answer ?? '–']].map(([k, v]) => <p key={k} className="body-sm"><span className="label">{k}</span> {v}</p>)}
+      {[['출처', `${b.source} ${b.no}번`], ['수업', [b.grade && b.grade+'학년', b.semester && b.semester+'학기', b.subject].filter(Boolean).join(' · ') || '–'], ['단원', b.unit || '–'], ['성취기준', b.standard ?? '–'], ['정답', b.answer ?? '–']].map(([k, v]) => <p key={k} className="body-sm"><span className="label">{k}</span> {v}</p>)}
       <p className="caption muted">경계 고치기와 단원·성취기준 고르기는 PC에서 할 수 있어요</p>
     </div>
   );
 }
 
 /** 일괄 편집 띠. */
-function Batch({ items, units, hasStandards, onClear, onUnit, onFinish }: { items: BankItem[]; units: string[]; hasStandards: boolean; onClear: () => void; onUnit: (u: string) => void; onFinish: () => void }) {
-  const [unit, setUnit] = useState('');
+function Batch({ items, hasStandards, onClear, onClassify, onFinish }: { items: BankItem[]; hasStandards: boolean; onClear: () => void; onClassify: (v: Classification) => Promise<boolean>; onFinish: () => void }) {
   const blocked = items.filter(b => !canFinish(b)).length;
   return (
     <div className="batch">
       <div className="row between"><span className="body-sm" style={{ fontWeight: 600 }}>{items.length}개 골랐어요</span><button className="link" onClick={onClear}>고르기 풀기</button></div>
-      <div className="row">
-        <select className="input grow" value={unit} disabled={!units.length} onChange={e => setUnit(e.target.value)} aria-label="붙일 단원"><option value="">단원을 골라요</option>{units.map(u => <option key={u}>{u}</option>)}</select>
-        <button className="btn" disabled={!unit} onClick={() => onUnit(unit)}>단원 붙이기</button>
-      </div>
+      <BankClassification batch apply={onClassify} />
       <button className="btn block" disabled={!hasStandards}>성취기준 붙이기</button>
       <button className="btn block" disabled={blocked > 0} onClick={onFinish}>검토 끝남으로 표시</button>
       {blocked > 0 && <p className="caption">출처·단원이 빈 문항 {blocked}개는 표시할 수 없어요</p>}

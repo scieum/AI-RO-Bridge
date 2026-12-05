@@ -1,3 +1,4 @@
+import { allCourses } from '../domain/curriculum';
 import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { maskName } from '../domain/backup';
@@ -241,7 +242,7 @@ export function Input() {
                 </> : <>
                   <Field label="평가 이름" wide><input className="input" value={info.name} onChange={e => setInfo({ ...info, name: e.target.value })} /></Field>
                   <Field label="단원"><input className="input" value={info.unit} placeholder={info.name || '수열'} onChange={e => setInfo({ ...info, unit: e.target.value })} /></Field>
-                  <Field label="과목"><input className="input" value={info.subject} onChange={e => setInfo({ ...info, subject: e.target.value })} /></Field>
+                  <Field label="과목"><input className="input" list="assessment-courses" value={info.subject} onChange={e => setInfo({ ...info, subject: e.target.value })} /><datalist id="assessment-courses">{allCourses.map(course => <option key={course} value={course} />)}</datalist></Field>
                   <Field label="대상"><input className="input" value={info.classId} placeholder="3-1" onChange={e => setInfo({ ...info, classId: e.target.value })} /></Field>
                   <Field label="연결 수능 영역"><select className="input" value={info.area} onChange={e => setInfo({ ...info, area: e.target.value as Area })}>{AREAS.map(a => <option key={a}>{a}</option>)}</select></Field>
                   <Field label="평가일"><input className="input" type="date" value={info.date} onChange={e => setInfo({ ...info, date: e.target.value })} /></Field>

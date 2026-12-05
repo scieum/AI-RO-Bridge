@@ -182,6 +182,14 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .steps-text { margin: 12px 0 8px; padding-left: 18px; }
 textarea.input.paste { height: 320px; font-size: 13px; white-space: pre; overflow: auto; }
 .fail-band { border-top: 2px solid var(--ink); background: var(--canvas); padding: 12px 0; margin-top: 8px; }
+.bank-page-notice { margin-top: 12px; padding: 16px; border-left: 3px solid var(--ink); background: var(--canvas); text-align: left; }
+.bank-page-notice label { display: flex; align-items: center; gap: 8px; width: fit-content; margin-top: 10px; font-weight: 600; }
+.bank-page-notice select { width: 108px; }
+.bank-classification { min-width: 0; margin: 16px 0 8px; padding: 12px; border: 1px solid var(--hairline); text-align: left; }
+.bank-classification legend { padding-inline: 4px; font-weight: 600; }
+.bank-classification label { display: grid; gap: 4px; min-width: 0; margin-bottom: 8px; font-size: 13px; }
+.bank-classification .input { min-width: 0; font-size: 14px; }
+.bank-term { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 .confirm-band { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 8px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
 .value-box.strong { border: 2px solid var(--ink); }
 .value-box { min-width: 96px; }
@@ -344,7 +352,8 @@ p, span, label, td, th { white-space: pre-line; word-break: keep-all; text-wrap:
 
 .class-home { background: #fafbfc; }
 .home-head { background: var(--canvas); border-bottom: 1px solid var(--hairline); padding: 26px 0 20px; }
-.home-heading, .focus-head, .home-foot, .home-task { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.home-heading, .home-task { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.focus-head, .home-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; }
 .home-heading h1 { margin: 0; font-size: clamp(26px, 2.4vw, 36px); line-height: 1.2; }
 .home-heading p, .home-task p { color: var(--muted); margin-top: 5px; }
 .home-filters { display: grid; grid-template-columns: 140px minmax(180px, 460px) 1fr; align-items: end; gap: 16px; margin-top: 18px; }
@@ -361,12 +370,13 @@ p, span, label, td, th { white-space: pre-line; word-break: keep-all; text-wrap:
 .home-kicker { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
 .home-roster { list-style: none; margin: 0; padding: 0 24px; }
 .home-roster li { border-bottom: 1px solid var(--hairline-soft); }
-.home-roster button { width: 100%; min-height: 56px; display: grid; grid-template-columns: minmax(66px,1fr) minmax(0,1.3fr) auto auto; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 8px 0; }
+.home-roster button { width: 100%; min-height: 56px; display: grid; grid-template-columns: minmax(60px, 7rem) minmax(64px, 8rem) auto auto; justify-content: start; justify-items: start; align-items: center; gap: 8px; text-align: left; border: 0; background: none; padding: 8px 0; }
 .home-roster button:hover { background: var(--field); }
 .roster-person, .roster-reasons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .roster-person small, .home-foot small, .home-task small { color: var(--muted); }
 .roster-rate { font-weight: 600; font-variant-numeric: tabular-nums; }
-.home-foot { padding: 8px 24px; flex-wrap: wrap; }
+.home-foot { padding: 10px 24px; }
+.home-foot .link { padding-inline: 0; text-align: left; }
 .home-none { padding: 24px; }
 .home-actions { padding: 20px 24px 4px; }
 .home-actions h2 { padding-bottom: 12px; border-bottom: 1px solid var(--ink); }

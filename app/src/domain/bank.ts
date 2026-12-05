@@ -6,6 +6,7 @@ export interface TextPiece { str: string; x: number; y: number; w: number; h: nu
 
 const PAD = 0.008;
 const MARK = /^(\d{1,2})\s*[.)]/;
+const INDEX = /^(\d{3})(?=\s|$)/;
 const clamp = ([x, y, w, h]: Box): Box => {
   const x0 = Math.max(0, x), y0 = Math.max(0, y);
   return [x0, y0, Math.min(1, x + w) - x0, Math.min(1, y + h) - y0];
@@ -18,8 +19,11 @@ const clamp = ([x, y, w, h]: Box): Box => {
  */
 export function findBoxes(pieces: TextPiece[]): { no: number; box: Box }[] {
   // 숫자만 있는 조각('2', '- 2 -')은 쪽 번호로 보고 경계 계산에서 뺀다(가운데 아래 쪽 번호가 왼단 상자를 세로줄까지 늘렸다).
-  const text = pieces.filter(p => p.str.trim() && !/^[-–\s\d]+$/.test(p.str.trim()));
-  const heads = text.filter(p => MARK.test(p.str.trim()));
+  const indices = pieces.filter(p => INDEX.test(p.str.trim()) && p.y < 0.95 && (p.x < 0.15 || (p.x >= 0.5 && p.x < 0.65)));
+  const indexed = indices.length >= 2 && new Set(indices.map(p => INDEX.exec(p.str.trim())![1])).size === indices.length;
+  const mark = indexed ? INDEX : MARK;
+  const text = pieces.filter(p => p.str.trim() && (!/^[-–\s\d]+$/.test(p.str.trim()) || (indexed && indices.includes(p))));
+  const heads = indexed ? indices : text.filter(p => MARK.test(p.str.trim()));
   const two = heads.some(p => p.x >= 0.5) && heads.some(p => p.x < 0.5);
   const cols: [number, number][] = two ? [[0, 0.5], [0.5, 1]] : [[0, 1]];
   const out: { no: number; box: Box }[] = [];
@@ -30,7 +34,7 @@ export function findBoxes(pieces: TextPiece[]): { no: number; box: Box }[] {
     const left = Math.min(...inCol.map(p => p.x)), bottom = Math.max(...inCol.map(p => p.y + p.h));
     // 번호가 앞 문항보다 크지 않으면 선지·각주의 '1)'로 보고 머리에서 뺀다(그 줄은 앞 문항 안에 남는다).
     const hs = heads.filter(p => inCol.includes(p) && p.x - left < 0.06).sort((p, q) => p.y - q.y)
-      .map(p => ({ p, no: Number(MARK.exec(p.str.trim())![1]) }))
+      .map(p => ({ p, no: Number(mark.exec(p.str.trim())![1]) }))
       .filter(h => (h.no > last ? (last = h.no, true) : false));
     if (!hs.length) continue;
     // 오른쪽 끝은 첫 문항 아래 글자로만 잰다(위쪽 머리글은 빼고), 상자는 단 경계(가운데 세로줄)를 넘지 않는다.
