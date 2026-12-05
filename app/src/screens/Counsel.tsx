@@ -88,7 +88,8 @@ function cardDoc(v: View, name: string): CardDoc {
       ['모의고사', m ? [(['국어', '수학', '영어', '한국사', '탐구1', '탐구2'] as const).map(k => `${k} ${m.grades[k] ?? '-'}`).join(' · '), m.exam] : ['등급표 없음']],
       ['수능최저 차이', v.rows.length ? v.rows.slice(0, 2).map(r => `${r.target.university} · ${r.target.unit} — ${SYMBOL[r.judged.verdict]} ${r.judged.verdict}${r.gap ? ` · 모자란 등급 ${r.gap.short}` : ''}`) : ['목표 전형 기준 없음 — 자료 부족']],
       ['처방 단원', v.units.map(u => `${u} · 학습지 ${v.items.filter(i => i.unit === u).length}문항`)],
-      ['메모', v.memo.split('\n').filter(l => l.trim())],
+      // 메모가 없으면 빈 줄 4개로 손글씨 칸을 남긴다(인쇄해 상담 중 적기)
+      ['메모', v.memo.trim() ? v.memo.split('\n').filter(l => l.trim()) : ['', '', '', '']],
       ['다음 상담', [v.nextDate]],
     ],
     foot: '수능최저 기준은 교사 입력·미검수예요 · 교내 상담용으로만 써요',
