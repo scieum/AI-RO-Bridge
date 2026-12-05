@@ -268,7 +268,7 @@ table.crit-table tr.sel td:first-child { box-shadow: inset 2px 0 0 var(--ink); }
 table.crit-table td.crit-form { padding: 0; }
 .crit-fields > * + * { margin-top: 24px; }
 .crit-fields .field { margin-top: 0; }
-.btn.area-pick { background: var(--panel); border-color: var(--panel); color: var(--ink); }
+.btn.area-pick { min-width: 4.75em; background: var(--panel); border-color: var(--panel); color: var(--ink); }
 .btn.area-pick.on { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
 .btn.area-pick:disabled { color: var(--faint); }
 .quote { border-left: 2px solid var(--hairline); padding-left: 12px; margin: 0; }

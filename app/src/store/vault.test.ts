@@ -7,7 +7,7 @@ const reason = (p: Promise<unknown>) => p.then(() => 'ok', (e: LockError) => e.r
 describe('이 기기 잠금', () => {
   it('정하기 → 저장 → 풀기 → 틀림 5번 대기 → 바꾸기 → 지우기', async () => {
     expect(await lockState()).toEqual({ kind: 'new' });
-    await expect(setup('short')).rejects.toThrow();
+    await expect(setup('abc')).rejects.toThrow();
     const { key } = await setup('password1');
     await saveStore(key, 'students', [{ id: '3-1-1', name: '김하나' }]);
     expect((await lockState()).kind).toBe('locked');

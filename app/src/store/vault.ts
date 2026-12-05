@@ -5,7 +5,7 @@ import { emptyData, STORES, type Data, type StoreName } from '../domain/types';
  * 이 기기 잠금(F19). 학생 자료 9개 저장소를 교사가 정한 암호로 AES-GCM 암호화해 IndexedDB에 둔다.
  * 암호는 어디에도 저장하지 않고, 암호에서 만든 키로 '확인값'을 풀어 맞는 암호인지 본다. 키는 메모리에만 있다(탭을 닫으면 잠김).
  */
-export const MIN_LENGTH = 8, MAX_FAILS = 5, WAIT_MS = 30_000;
+export const MIN_LENGTH = 4, MAX_FAILS = 5, WAIT_MS = 30_000;
 const ITERATIONS = 310_000, CHECK = 'airo-bridge-lock';
 
 interface Sealed { iv: Uint8Array; data: ArrayBuffer }
