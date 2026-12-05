@@ -11,6 +11,7 @@ import { schoolYearStart } from './Home';
 /** 학생 화면(F3·F6~F10) — runs/2026-12-04-학생화면/plan/02-spec.md, 승인 안2(시간 중심, 위에서 아래로). 보기만 하고 고치지 않는다. */
 
 const BACK: Record<string, [string, (sid: string) => string]> = {
+  students: ['← 학생 목록', () => '/students'],
   diag: ['← 진단', () => '/diagnosis'], std: ['← 단원·난이도 진단', () => '/standards'], min: ['← 수능최저 차이', sid => `/minimum?s=${sid}`],
 };
 const GRADE_KEYS = ['국어', '수학', '영어', '한국사', '탐구1', '탐구2'] as const;

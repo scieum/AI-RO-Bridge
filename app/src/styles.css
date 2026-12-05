@@ -398,3 +398,56 @@ p, span, label, td, th { white-space: pre-line; word-break: keep-all; text-wrap:
   .home-work { padding-block: 18px; }
   .roster-person { align-items: flex-start; flex-direction: column; gap: 0; }
 }
+.bank-standard-options { max-height: 14rem; overflow-y: auto; }
+.bank-classification .bank-standard-options label { display: flex; align-items: baseline; gap: .5rem; padding: .35rem 0; }
+.bank-file-setup { display: grid; gap: 16px; max-width: 48rem; padding: 24px; }
+.review-heading { display: grid; gap: 5px; text-align: left; overflow-wrap: anywhere; }
+.review-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; color: #43546a; font-size: 13px; }
+.review-progress progress { width: 100px; height: 6px; accent-color: #245e9e; }
+.bank-grid { grid-template-columns: minmax(225px,.72fr) minmax(0,2fr) minmax(275px,.9fr); gap: 14px; }
+.review-list, .review-original, .review-inspector { padding: 16px; min-width: 0; border: 1px solid #dce3eb; border-radius: 8px; text-align: left; }
+.review-list { max-height: 78vh; overflow-y: auto; }
+.review-list .seg { position: sticky; top: 0; z-index: 1; margin: 10px 0 4px; background: #f1f4f8; }
+.review-list .seg button { font-size: 12px; padding-inline: 3px; }
+.review-list .qpick { min-height: 54px; }
+.review-list .qrow[aria-current=true] { background: #eaf2fc; border-left-color: #225d9f; color: #164c88; }
+.review-toolbar { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.review-tools { flex-basis: 100%; display: flex; gap: 5px; flex-wrap: wrap; }
+.review-tools .btn { padding-inline: 10px; font-size: 13px; }
+.review-tools .btn[aria-pressed=true] { border-color: #245e9e; color: #174f8b; background: #edf4fc; }
+.review-original .qbox { border-color: #798b9c; }
+.review-original .qbox.on { border-color: #205d9e; }
+.review-original .qbox.on .qlabel, .review-original .handle::after { background: #205d9e; border-color: #205d9e; color: white; }
+.review-inspector { border-top: 3px solid #245e9e; }
+.review-inspector > .row:first-child { margin-bottom: 12px; }
+.review-section { padding: 11px 0; border-top: 1px solid #e0e6ed; }
+.review-section summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.review-section summary span { display: block; margin: 3px 0 0 17px; font-size: 13px; font-weight: 400; color: #47586c; }
+.review-section .bank-classification { border: 0; padding: 0; margin: 12px 0 0; }
+.review-section .bank-classification legend { position: absolute; clip-path: inset(50%); }
+@media (min-width: 900px) and (max-width: 1150px) {
+  .bank-grid { grid-template-columns: minmax(190px,.6fr) minmax(0,1.5fr); }
+  .bank-grid { grid-template-columns: minmax(260px,.8fr) minmax(0,1.5fr); grid-template-rows: auto 1fr; }
+  .review-original { grid-column: 2; grid-row: 1 / 3; }
+  .bank-grid > :last-child { grid-column: 1; grid-row: 2; }
+  .review-list { max-height: 36vh; }
+}
+.topbar .home { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
+.work-nav { border-top: 1px solid var(--hairline-soft); }
+.work-nav .wrap { min-height: 44px; justify-content: flex-start; gap: clamp(12px, 3vw, 36px); }
+.work-nav a { display: inline-flex; align-items: center; min-height: 46px; border-bottom: 3px solid transparent; color: #47586c; text-decoration: none; font-weight: 600; white-space: nowrap; }
+.work-nav a[aria-current] { color: #205d9e; border-color: currentColor; }
+.home-work { grid-template-columns: minmax(0, 960px); }
+.counsel-roster { list-style: none; max-width: 720px; margin: 16px 0; padding: 0; border-top: 1px solid var(--hairline); }
+.counsel-roster a { display: flex; align-items: center; gap: 16px; min-height: 48px; border-bottom: 1px solid var(--hairline-soft); color: inherit; text-decoration: none; }
+.counsel-roster a:hover, .counsel-roster a:focus-visible { background: var(--tint); }
+.counsel-roster a span { color: #47586c; }
+@media (max-width: 480px) {
+  .work-nav .wrap { gap: 12px; overflow-x: auto; }
+  .work-nav a { font-size: 14px; }
+}
+.brand-home { gap: 12px; }
+.sample-banner { background: #eaf2fc; color: #174f8b; }
+.sample-banner .wrap { flex-wrap: wrap; min-height: 0; padding-block: 6px; font-size: 14px; }
+.sample-banner .btn { min-height: 36px; color: inherit; }
+.intro-brand { text-decoration: none; color: inherit; }

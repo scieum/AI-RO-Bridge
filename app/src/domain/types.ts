@@ -29,9 +29,11 @@ export interface Prescription extends SampleRecord { id: string; studentId: stri
  * 검토 상태는 핸드오프 제안 칸. file·page·box·answer는 F18 화면이 채운다(설계서 확인 필요 4·5의 데이터 모델 보완).
  * 원본 PDF는 저장하지 않는다: 다시 열면 같은 이름의 파일을 올려야 경계를 고칠 수 있다.
  */
+export interface FileClassification { grade?: string; semester?: string; subject?: string; unit: string; standard: string[] }
 export interface BankItem extends SampleRecord {
+  fileClassification?: FileClassification;
   grade?: string; semester?: string; subject?: string;
-  id: string; unit: string; standard: string | null; status: '검토 필요' | '끝남' | '문항 아님'; source: string; no: number; text?: string; image?: string; points?: number;
+  id: string; unit: string; standard: string[] | string | null; status: '검토 필요' | '끝남' | '문항 아님'; source: string; no: number; text?: string; image?: string; points?: number;
   file?: string; page?: number; box?: [number, number, number, number]; answer?: string;
 }
 

@@ -16,7 +16,7 @@ const cases = [
 ];
 
 const questions = [
-  ['자료가 없어도 써 볼 수 있나요?', '네. 기기 암호를 정한 뒤 자료 관리에서 샘플 자료 불러오기를 누르세요. 가상 학생 12명의 단원 평가, 모의고사, 목표 전형과 처방이 연결되어 있어요. 체험 후 같은 메뉴에서 샘플 자료만 지우기를 선택할 수 있어요.'],
+  ['자료가 없어도 써 볼 수 있나요?', '네. 자료 관리에서 샘플 자료 불러오기를 누르세요. 가상 학생 12명의 단원 평가, 모의고사, 목표 전형과 처방이 연결되어 있어요. 체험 후 상단의 실제 데이터로 돌아가기를 누르세요.'],
   ['학생 자료는 어디에 저장되나요?', '사용 중인 기기의 브라우저에 암호화해 저장해요. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에는 자료 관리에서 백업을 내려받으세요. 내려받은 백업에는 학생 정보가 들어 있으므로 안전한 곳에 보관하세요.'],
   ['수능최저 기준은 어디에서 확인하나요?', '기준 라이브러리에서 U:NAVI 참고자료로 모집요강의 원문 쪽수를 찾을 수 있어요. 교사가 대학·전형별 기준을 확인해 입력한 뒤 학생에게 적용해요.'],
   ['백업을 다른 기기에서 불러오면 어떻게 되나요?', '자료 관리에서 백업 불러오기를 누르고 JSON 파일을 선택하세요. 학생 수와 평가 수를 확인하고 바꾸기를 누르면 이 기기의 자료가 백업 내용으로 바뀌어요. 현재 자료도 보관하려면 먼저 백업을 내려받으세요. 백업 파일에는 기기 잠금 암호가 적용되지 않아요.'],
@@ -47,7 +47,7 @@ export function About() {
   const [selected, setSelected] = useState(0);
   const example = cases[selected];
   return <div className="intro">
-    <header className="intro-header"><div className="intro-wrap"><span className="intro-brand">AI-RO 브릿지</span>
+    <header className="intro-header"><div className="intro-wrap"><Link className="intro-brand" to="/home">AI-RO 브릿지</Link>
       <nav aria-label="소개 페이지 목차"><ContentsLink id="intro-process" label="사용 방법" /><ContentsLink id="intro-case" label="상담 사례" /><ContentsLink id="intro-faq" label="자주 묻는 질문" /></nav>
       <Start secondary /></div></header>
     <main>
@@ -80,7 +80,7 @@ export function About() {
         <h2>자주 묻는 질문</h2><div>{questions.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
       </section>
       <section className="intro-bottom"><div className="intro-wrap"><div><h2>샘플 학급으로 먼저 둘러보세요</h2>
-        <p>앱을 열고 기기 암호를 설정한 뒤, 자료 관리에서 ‘샘플 자료 불러오기’를 선택하세요.</p></div><Start /></div></section>
+        <p>앱을 열고 자료 관리에서 ‘샘플 자료 불러오기’를 선택하세요.</p></div><Start /></div></section>
     </main>
   </div>;
 }

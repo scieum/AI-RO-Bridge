@@ -7,7 +7,6 @@ import {
   type AssessmentInfo, type Cells, type Kind, type ReadyKind, type Status,
 } from '../domain/importer';
 import { examsByRecent } from '../domain/minimum';
-import { addSample } from '../domain/sample';
 import type { Area, Assessment, Data } from '../domain/types';
 import { useData, useSession } from '../store/session';
 import { AiroTag, Confirm, MaskTag, useMask } from '../ui';
@@ -26,7 +25,7 @@ function Field({ label, wide, children }: { label: string; wide?: boolean; child
   return <label className="field" style={wide ? { gridColumn: '1 / -1' } : undefined}><span className="label">{label}</span>{children}</label>;
 }
 
-export function Input() {
+export function Input({ onData }: { onData: () => void }) {
   const data = useData(), s = useSession(), nav = useNavigate(), [params] = useSearchParams(), [mask] = useMask();
   const [kind, setKind] = useState<Kind>(params.get('kind') === 'mock' ? 'mock' : 'airo-student');
   const [text, setText] = useState(''), [failed, setFailed] = useState(false);
@@ -65,8 +64,7 @@ export function Input() {
   const exploreSample = async () => {
     setSampleBusy(true);
     try {
-      const next = addSample(data);
-      await s.replaceAll(next);
+      const next = s.startPreview();
       const assessment = next.assessments.find(a => a.sample)!;
       nav('/standards?' + new URLSearchParams({ class: assessment.classId, assessment: assessment.id }));
     } catch { setError('샘플 자료를 열지 못했어요. 다시 눌러 주세요.'); }
@@ -145,7 +143,8 @@ export function Input() {
     <main ref={top}>
       <section className="band tint"><div className="wrap">
         <p className="eyebrow">01 IMPORT</p>
-        <h1 className="h1">자료 넣기</h1>
+        <h1 className="h1">자료 관리</h1>
+        {!s.preview && <button className="link blue" onClick={onData}>샘플 · 백업 · 복원 및 설정</button>}
         <p className="desc">강원아이로 화면 표나 모의고사 등급표를 붙여넣고, 검토한 뒤 반영해요</p>
         <div className="steps" aria-hidden="true">{[1, 2, 3].map(n => <i key={n} className={n < step ? 'past' : n === step ? 'now' : ''} />)}</div>
         <p className="label">{['넣기', '검토', '반영'].map((t, i) => <span key={t} className={i + 1 === step ? '' : 'muted'} style={{ marginRight: 12 }}>{i + 1 === step && '지금 · '}{i + 1} {t}</span>)}</p>
@@ -184,7 +183,7 @@ export function Input() {
               <li>{kind === 'mock' ? '학급 성적표에서 등급 표를 복사해요' : '강원아이로 화면에서 표를 머리글까지 함께 복사해요'}</li>
               <li>아래 칸에 붙여넣어요</li>
             </ol>
-            {meta.ready && !text && !edit && <button className="btn" style={{ marginBottom: 12 }} disabled={sampleBusy} onClick={() => void exploreSample()}>샘플 학급으로 진단 보기</button>}
+            {!s.preview && meta.ready && !text && !edit && <button className="btn" style={{ marginBottom: 12 }} disabled={sampleBusy} onClick={() => void exploreSample()}>샘플 학급으로 진단 보기</button>}
             <div style={{ position: 'relative' }}>
               <textarea ref={area} className="input paste" placeholder="여기에 붙여넣어요" value={text} onChange={e => read(e.target.value)} aria-label="붙여넣을 표" />
               {text && <span className="caption muted" style={{ position: 'absolute', right: 12, bottom: 8 }}>{text.split('\n').filter(l => l.trim()).length}줄</span>}

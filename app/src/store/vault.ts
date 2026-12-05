@@ -15,7 +15,12 @@ interface Box { name: StoreName; sealed: Sealed }
 class VaultDB extends Dexie {
   meta!: Table<LockMeta, string>;
   boxes!: Table<Box, string>;
-  constructor() { super('airo-bridge'); this.version(1).stores({ meta: 'id', boxes: 'name' }); }
+  device!: Table<{ id: string; key: CryptoKey }, string>;
+  constructor() {
+    super('airo-bridge');
+    this.version(1).stores({ meta: 'id', boxes: 'name' });
+    this.version(2).stores({ device: 'id' });
+  }
 }
 const db = new VaultDB();
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -47,14 +52,18 @@ async function writeAll(password: string, data: Data, keep: Pick<LockMeta, 'fail
   const salt = crypto.getRandomValues(new Uint8Array(16)), key = await deriveKey(password, salt);
   const boxes = await Promise.all(STORES.map(async name => ({ name, sealed: await seal(key, data[name]) })));
   const meta: LockMeta = { id: 'lock', salt, check: await seal(key, CHECK), ...keep };
-  await db.transaction('rw', db.meta, db.boxes, async () => { await db.boxes.clear(); await db.boxes.bulkPut(boxes); await db.meta.put(meta); });
+  await db.transaction('rw', db.meta, db.boxes, db.device, async () => {
+    await db.device.clear();
+    await db.boxes.clear();
+    await db.boxes.bulkPut(boxes);
+    await db.meta.put(meta);
+  });
   return key;
 }
 
 /** 처음 암호 정하기. 확인값 없이 자료만 있던 기기면 그 자료를 새 암호로 잠근다. */
-export async function setup(password: string): Promise<{ key: CryptoKey; data: Data }> {
+export async function setup(password: string, data = emptyData()): Promise<{ key: CryptoKey; data: Data }> {
   if (password.length < MIN_LENGTH) throw new Error('short');
-  const data = emptyData();
   // shortcut: 잠금 이전(평문) 자료는 이 DB에 없다 — v0.1은 다른 주소(미리보기)에서만 돌았다. 평문 자료를 옮길 일이 생기면 여기서 읽는다.
   return { key: await writeAll(password, data), data };
 }
@@ -80,12 +89,31 @@ async function verify(password: string, now: number): Promise<{ key: CryptoKey; 
 
 export async function unlock(password: string, now = Date.now()): Promise<{ key: CryptoKey; data: Data }> {
   const { key } = await verify(password, now);
-  const data = emptyData() as unknown as Record<string, unknown>;
-  try {
-    for (const box of await db.boxes.toArray()) data[box.name] = await unseal(key, box.sealed);
-  } catch { throw new LockError('corrupt'); } // 자동으로 지우지 않는다
-  return { key, data: data as unknown as Data };
+  return { key, data: await readData(key) };
 }
+
+async function readData(key: CryptoKey): Promise<Data> {
+  const data = emptyData() as unknown as Record<string, unknown>;
+  for (const box of await db.boxes.toArray()) data[box.name] = await unseal(key, box.sealed);
+  return data as unknown as Data;
+}
+
+// 잠그기를 선택하기 전에는 브라우저에 내보낼 수 없는 기기 키를 보관한다.
+export async function openDevice() {
+  const fresh = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const state = await db.transaction('rw', db.meta, db.device, db.boxes, async () => {
+    const protectedByPassword = !!await db.meta.get('lock');
+    const stored = await db.device.get('open');
+    if (stored) return { key: stored.key, protectedByPassword };
+    if (protectedByPassword) return null;
+    if (await db.boxes.count()) throw new LockError('corrupt');
+    await db.device.put({ id: 'open', key: fresh });
+    return { key: fresh, protectedByPassword };
+  });
+  return state && { ...state, data: await readData(state.key) };
+}
+export const rememberOpen = (key: CryptoKey) => db.device.put({ id: 'open', key });
+export const forgetOpen = () => db.device.delete('open');
 
 export async function saveStore(key: CryptoKey, name: StoreName, rows: unknown[]): Promise<void> {
   await db.boxes.put({ name, sealed: await seal(key, rows) });
@@ -105,5 +133,5 @@ export const checkPassword = async (password: string, now = Date.now()) => { awa
 
 /** 암호를 잊었을 때: 잠긴 자료와 확인값을 모두 지운다. */
 export async function wipe(): Promise<void> {
-  await db.transaction('rw', db.meta, db.boxes, async () => { await db.meta.clear(); await db.boxes.clear(); });
+  await db.transaction('rw', db.meta, db.boxes, db.device, async () => { await db.device.clear(); await db.meta.clear(); await db.boxes.clear(); });
 }

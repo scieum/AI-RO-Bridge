@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { backupFileName, maskName, parseBackup, toBackup } from '../domain/backup';
-import { addSample, hasSample, removeSample } from '../domain/sample';
+import { hasSample, removeSample } from '../domain/sample';
 import { emptyData, type Data } from '../domain/types';
 import { useSession } from '../store/session';
+import { useNavigate } from 'react-router-dom';
 import { Confirm, useMask } from '../ui';
 import { ChangePassword } from './Lock';
 
@@ -14,6 +15,7 @@ const counts = (d: Data) => ({
 });
 
 export function DataPanel({ onClose }: { onClose: () => void }) {
+  const nav = useNavigate();
   const s = useSession(), data = s.data, n = counts(data);
   const total = n.students + n.assessments + n.mocks + n.targets + n.other;
   const [mask, setMask] = useMask();
@@ -51,10 +53,11 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
     if (sampleBusy) return;
     setSampleBusy(true); setConfirmSample(false);
     try {
-      const next = remove ? removeSample(data) : addSample(data);
+      if (!remove) { s.startPreview(); onClose(); nav('/home'); return; }
+      const next = removeSample(data);
       await s.replaceAll(next);
       setDeleted(false);
-      const message = remove ? '샘플 자료를 지웠어요' : next.assessments.find(a => a.sample)?.classId + '반 샘플 자료를 넣었어요';
+      const message = '샘플 자료를 지웠어요';
       setMsg(m => ({ ...m, sample: message }));
     } catch { setMsg(m => ({ ...m, sample: '! 샘플 자료를 변경하지 못했어요\n다시 눌러 주세요' })); }
     finally { setSampleBusy(false); }
@@ -130,7 +133,7 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
               {hasSample(data) && (confirmSample
                 ? <Confirm text="불러온 샘플 자료를 지울까요? 직접 넣은 자료에 연결된 학생과 문항은 보관해요." onYes={() => void sample(true)} onNo={() => setConfirmSample(false)} />
                 : <button className="link" disabled={sampleBusy} onClick={() => setConfirmSample(true)}>샘플 자료만 지우기</button>)}
-              <p className="caption muted" style={{ marginTop: 8 }}>샘플 학생은 실제 학생이 아니에요{'\n'}지금 자료는 지우지 않고 더해요</p>
+              <p className="caption muted" style={{ marginTop: 8 }}>샘플 학생은 실제 학생이 아니에요{'\n'}체험을 마치면 실제 데이터로 돌아갈 수 있어요</p>
               {msg.sample && <p className="caption alert" role="status">{msg.sample}</p>}
             </div>
           </section>
@@ -149,10 +152,10 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
             <p className="body-sm" style={{ marginTop: 8 }}>그 밖의 자료 {n.other}건 · 문항별 정오, 성취기준, 처방, 기준, 문항 은행</p>
             <p className="caption muted" style={{ marginTop: 8 }}>· 다른 기기나 다른 브라우저에서는 이 자료가 보이지 않아요<br />· 브라우저의 사이트 데이터를 지우면 자료도 사라져요{'\n'}백업 파일을 따로 보관해요</p>
             <div style={{ borderTop: '1px solid var(--hairline-soft)', marginTop: 16, paddingTop: 8 }}>
-              <button className="btn block" style={{ border: 0, justifyContent: 'space-between', padding: 0 }} onClick={() => { setChanged(false); setView('password'); }}>
-                <span className="title">잠금 암호 바꾸기</span><span aria-hidden="true">›</span>
-              </button>
-              <p className="caption muted">15분 동안 쓰지 않으면 다시 잠겨요</p>
+              <button className="btn" onClick={async () => {
+                try { await s.lockNow(); onClose(); } catch { setMsg(m => ({ ...m, del: '잠그지 못했어요. 다시 시도해 주세요.' })); }
+              }}>{s.hasPassword ? '지금 잠그기' : '암호 설정하고 잠그기'}</button>
+              {s.hasPassword && <button className="link" onClick={() => { setChanged(false); setView('password'); }}>잠금 암호 바꾸기</button>}
               {changed && <p className="caption" role="status">잠금 암호를 바꿨어요</p>}
             </div>
           </section>

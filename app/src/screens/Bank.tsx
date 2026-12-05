@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as PE } 
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { canFinish, dragBox, findBoxes, mergeBoxes, sourceFromFile, splitBox, suggestUnit, type Box } from '../domain/bank';
-import type { BankItem } from '../domain/types';
+import type { BankItem, FileClassification } from '../domain/types';
 import { colorIndexBoxes, crop, forgetPages, openPdf, pageCanvas, pageText } from '../pdf';
 import { useData, useSession } from '../store/session';
 import { BankClassification, type Classification } from './BankClassification';
@@ -12,11 +12,18 @@ import { BankClassification, type Classification } from './BankClassification';
 const narrow = () => window.matchMedia('(max-width: 899px)').matches;
 // 이번 세션에 연 원본 PDF. 원본은 저장하지 않는다(확인 필요 5 기본값).
 const docs = new Map<string, PDFDocumentProxy>();
+export function clearBankDocuments() {
+  for (const file of docs.keys()) forgetPages(file);
+  docs.clear();
+}
+const sessionDefaults = new WeakMap<PDFDocumentProxy, FileClassification>();
 type Tab = '검토 필요' | '검토 끝남' | '전체';
 type Tool = 'edit' | 'split' | 'merge';
 const byPlace = (a: BankItem, b: BankItem) => (a.page ?? 0) - (b.page ?? 0) || ((a.box?.[0] ?? 0) >= 0.5 ? 1 : 0) - ((b.box?.[0] ?? 0) >= 0.5 ? 1 : 0) || (a.box?.[1] ?? 0) - (b.box?.[1] ?? 0);
 const newId = () => `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 const label = (b: BankItem) => `${String(b.no).padStart(2, '0')}번`;
+const codesOf = ({ standard }: BankItem): string[] => Array.isArray(standard) ? standard : standard ? [standard] : [];
+type StandardOption = { code: string; name?: string };
 
 async function detectPage(doc: PDFDocumentProxy, file: string, page: number, firstNo: number, existing: BankItem[] = []) {
   const text = findBoxes(await pageText(doc, page));
@@ -34,9 +41,16 @@ async function detectPage(doc: PDFDocumentProxy, file: string, page: number, fir
 export function Bank() {
   const data = useData(), s = useSession(), nav = useNavigate(), [params] = useSearchParams();
   const fromCounsel = params.get('from') === 'counsel';
-  const mobile = narrow();
+  const [mobile, setMobile] = useState(narrow);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 899px)');
+    const resize = () => setMobile(query.matches);
+    query.addEventListener('change', resize);
+    return () => query.removeEventListener('change', resize);
+  }, []);
   const items = useMemo(() => data.bank.filter(b => b.status !== '문항 아님'), [data.bank]);
   const files = useMemo(() => [...new Set([...items.map(b => b.file).filter((f): f is string => !!f), ...docs.keys()])], [items]);
+  const [pending, setPending] = useState<File | null>(null);
   const [file, setFile] = useState<string | null>(null);
   const cur = file && files.includes(file) ? file : files[0] ?? null;
   const fileItems = useMemo(() => items.filter(b => b.file === cur).sort(byPlace), [items, cur]);
@@ -57,7 +71,17 @@ export function Bank() {
   const history = useRef(new Map<string, BankItem[][]>());
   const picker = useRef<HTMLInputElement>(null);
   const doc = cur ? docs.get(cur) : undefined;
-  const standards = (data.standards as { code?: string; name?: string }[]).filter(x => x?.code);
+  const defaults = (doc && sessionDefaults.get(doc)) ?? fileItems.find(b => b.fileClassification)?.fileClassification;
+  const standards = useMemo(() => {
+    const names = new Map<string, string | undefined>();
+    for (const entry of data.standards) {
+      if (entry && typeof entry === 'object' && 'code' in entry && typeof entry.code === 'string' && entry.code.trim()) {
+        names.set(entry.code, 'name' in entry && typeof entry.name === 'string' ? entry.name : undefined);
+      }
+    }
+    for (const item of data.bank) for (const code of codesOf(item)) if (!names.has(code)) names.set(code, undefined);
+    return Array.from(names, ([code, name]) => ({ code, name }));
+  }, [data.standards, data.bank]);
 
   /** 저장: 고친 파일의 문항 묶음을 되돌리기용으로 쌓는다. 저장에 실패하면 화면 입력은 그대로 둔다. */
   const save = async (bank: BankItem[], f: string | null = cur) => {
@@ -73,24 +97,32 @@ export function Bank() {
   const select = (b: BankItem | null) => { setSel(b?.id ?? null); if (b?.page) setPageNo(b.page); };
   const reCrop = async (b: BankItem, box: Box) => (doc && b.page ? crop(await pageCanvas(doc, cur!, b.page), box) : b.image);
 
-  async function upload(f: File | undefined) {
+  function chooseFile(f: File | undefined) {
     if (!f) return;
+    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { setErr('type'); return; }
+    setErr(null);
+    if (data.bank.some(b => b.file === f.name)) { void upload(f); return; }
+    setPending(f);
+  }
+
+  async function upload(f: File, classification?: FileClassification) {
+    setPending(null); setBusy({ page: 1, total: 1 });
     setErr(null); setScanMessage('');
-    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') return setErr('type');
     let d: PDFDocumentProxy;
-    try { d = await openPdf(await f.arrayBuffer()); } catch { return setErr('open'); }
+    try { d = await openPdf(await f.arrayBuffer()); } catch { setBusy(null); return setErr('open'); }
     forgetPages(f.name); docs.set(f.name, d); setFile(f.name); setChecked(new Set());
-    if (data.bank.some(b => b.file === f.name)) return; // 다시 연 원본: 나눈 문항은 그대로 두고 경계만 다시 고칠 수 있게 한다.
+    if (classification) sessionDefaults.set(d, classification);
+    if (data.bank.some(b => b.file === f.name)) { setBusy(null); return; } // 다시 연 원본: 나눈 문항은 그대로 두고 경계만 다시 고칠 수 있게 한다.
     stop.current = false;
     const out: BankItem[] = [], noText: number[] = [];
     try { for (let n = 1; n <= d.numPages && !stop.current; n++) {
       setBusy({ page: n, total: d.numPages });
       const found = await detectPage(d, f.name, n, out.length + 1);
       if (!found.length) noText.push(n);
-      out.push(...found);
+      out.push(...found.map(b => ({ ...b, ...classification, fileClassification: classification })));
     } } catch { setErr('open'); return; } finally { setBusy(null); }
     setScanned(x => ({ ...x, [f.name]: noText }));
-    await save([...data.bank, ...out], null);
+    if (!await save([...data.bank, ...out], null)) { setScanMessage('문항을 저장하지 못했어요. 파일을 다시 올려 주세요.'); return; }
     setTab('검토 필요'); select(out[0] ?? null); if (!out.length) setPageNo(1);
   }
 
@@ -99,7 +131,8 @@ export function Bank() {
     setBusy({ page: pageNo, total: doc.numPages });
     try {
       const existing = data.bank.filter(b => b.file === cur && b.page === pageNo);
-      const added = await detectPage(doc, cur, pageNo, Math.max(0, ...fileItems.map(b => b.no)) + 1, existing);
+      const found = await detectPage(doc, cur, pageNo, Math.max(0, ...fileItems.map(b => b.no)) + 1, existing);
+      const added = found.map(b => ({ ...b, ...defaults, fileClassification: defaults }));
       if (!added.length) { setScanMessage(`${pageNo}쪽에서 새 문항 경계를 찾지 못했어요.`); return; }
       if (!await save([...data.bank, ...added])) { setScanMessage('문항을 저장하지 못했어요. 다시 시도해 주세요.'); return; }
       setScanned(x => ({ ...x, [cur]: (x[cur] ?? []).filter(n => n !== pageNo) }));
@@ -137,7 +170,7 @@ export function Bank() {
   };
   const onDraw = async (box: Box) => {
     if (!cur || !doc) return;
-    const b: BankItem = { id: newId(), unit: '', standard: null, status: '검토 필요', source: sourceFromFile(cur), no: fileItems.length + 1, file: cur, page: pageNo, box, image: crop(await pageCanvas(doc, cur, pageNo), box) };
+    const b: BankItem = { id: newId(), unit: '', standard: null, status: '검토 필요', source: sourceFromFile(cur), no: fileItems.length + 1, file: cur, page: pageNo, box, ...defaults, fileClassification: defaults, image: crop(await pageCanvas(doc, cur, pageNo), box) };
     await save([...data.bank, b]); setTab('검토 필요'); select(b);
   };
 
@@ -163,12 +196,27 @@ export function Bank() {
         <p className="caption muted" style={{ marginTop: 8 }}>교내 수업용 문항만 올려요 · 문항마다 출처를 남겨요</p>
       </div></section>
 
-      <input ref={picker} type="file" accept="application/pdf,.pdf" hidden onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={picker} type="file" accept="application/pdf,.pdf" hidden onChange={e => { chooseFile(e.target.files?.[0]); e.target.value = ''; }} />
 
       <section className="band"><div className="wrap">
         <p className="eyebrow">02 FILE</p>
-        {!files.length && !busy ? (
-          <div className="card drop" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!mobile) void upload(e.dataTransfer.files[0]); }}>
+        {pending ? <form className="card bank-file-setup" onSubmit={e => {
+          e.preventDefault();
+          const fields = new FormData(e.currentTarget);
+          const value = (name: string) => String(fields.get(name) ?? '').trim();
+          const codes = fields.getAll('standard').map(String);
+          if (value('newStandard')) codes.push(value('newStandard'));
+          void upload(pending, { grade: value('grade') || undefined, semester: value('semester') || undefined,
+            subject: value('subject') || undefined, unit: value('unit'), standard: [...new Set(codes)] });
+        }}>
+          <h2 className="h3">{pending.name}</h2>
+          <p className="body-sm">이 파일의 문항에 공통으로 적용할 항목을 골라 주세요. 다른 문항은 검토할 때 고칠 수 있어요.</p>
+          <BankClassification />
+          <StandardPicker options={standards} initial={[]} />
+          <div className="row"><button className="btn primary" type="submit">문항 자동 나누기 시작</button>
+            <button type="button" className="btn" onClick={() => setPending(null)}>취소</button></div>
+        </form> : !files.length && !busy ? (
+          <div className="card drop" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!mobile) chooseFile(e.dataTransfer.files[0]); }}>
             <h2 className="h3">문항 파일을 올려요</h2>
             {mobile ? <p className="body-sm">PC에서 문항 파일을 올려요</p> : <>
               <p className="body-sm">PDF 파일을 여기에 끌어 놓거나 파일 고르기를 눌러요</p>
@@ -222,11 +270,14 @@ export function Bank() {
         </div></div></section>
       )}
 
-      {cur && !busy && (
+      {cur && !busy && !pending && (
         <section className="band panel"><div className="wrap">
-          <p className="eyebrow">03 REVIEW</p>
-          <h2 className="h2">나눈 문항 검토하기</h2>
-          <p className="desc">자동으로 나눈 경계가 맞는지 보고 고쳐요{'\n'}검토를 끝낸 문항만 학습지에 담겨요</p>
+          <header className="review-heading">
+            <h2 className="h2">문항 검토</h2>
+            <p className="body-sm muted">{cur}</p>
+            <div className="review-progress"><progress value={counts['검토 끝남']} max={Math.max(1, fileItems.length)} aria-label="문항 검토 진행률" />
+              <span>{fileItems.length}문항 중 {counts['검토 끝남']}개 검토 완료</span></div>
+          </header>
           {holes.length > 0 && !mobile && (
             <div className="bank-page-notice">
               <p className="title">문항 경계를 찾지 못한 쪽이 {holes.length}개 있어요</p>
@@ -241,7 +292,8 @@ export function Bank() {
           )}
           <div className={mobile ? 'stack' : 'bank-grid'} style={{ marginTop: 24 }}>
             <div>
-              <div className="card" style={{ padding: 16 }}>
+              <div className="card review-list">
+                <h3 className="h3">문항 목록</h3>
                 <div className="seg" style={{ display: 'flex' }}>
                   {(['검토 필요', '검토 끝남', '전체'] as Tab[]).map(t => <button key={t} className="grow" aria-pressed={tab === t} onClick={() => setTab(t)}>{t} {counts[t]}</button>)}
                 </div>
@@ -256,9 +308,9 @@ export function Bank() {
                     <div className="qrow" aria-current={b.id === sel}>
                       {!mobile && <label className="qcheck"><input type="checkbox" aria-label={`${label(b)} 고르기`} checked={checked.has(b.id)} onChange={e => setChecked(c => { const n = new Set(c); if (e.target.checked) n.add(b.id); else n.delete(b.id); return n; })} /></label>}
                       <button className="qpick" onClick={() => select(b.id === sel && mobile ? null : b)}>
-                        <span className="thumb">{b.image && <img src={b.image} alt="" />}</span>
+
                         <span className="grow"><span className="title">{label(b)}</span><span className={`caption ${b.unit ? '' : 'muted'}`} style={{ display: 'block' }}>{b.page}쪽 · {b.unit || '단원 없음'}</span></span>
-                        <span className="tag">{b.status === '끝남' ? '✓ 검토 끝남' : '검토 필요'}</span>
+                        {tab === '전체' && <span className="caption">{b.status === '끝남' ? '✓ 완료' : '미검토'}</span>}
                       </button>
                     </div>
                     {mobile && b.id === sel && <View b={b} />}
@@ -266,7 +318,8 @@ export function Bank() {
                 ))}
               </div>
               {checkedItems.length > 0 && (
-                <Batch items={checkedItems} hasStandards={standards.length > 0}
+                <Batch items={checkedItems} standards={standards}
+                  onStandards={codes => save(data.bank.map(b => checked.has(b.id) ? { ...b, standard: [...new Set([...codesOf(b), ...codes])] } : b))}
                   onClear={() => setChecked(new Set())}
                   onClassify={v => save(data.bank.map(b => checked.has(b.id) ? { ...b, grade: v.grade ?? b.grade, semester: v.semester ?? b.semester, subject: v.subject ?? b.subject, unit: v.unit } : b))}
                   onFinish={() => void finish(checkedItems.map(b => b.id))} />
@@ -274,15 +327,16 @@ export function Bank() {
             </div>
 
             {!mobile && (
-              <div className="card" style={{ padding: 16 }}>
+              <div className="card review-original">
                 {doc ? <>
-                  <div className="row between">
+                  <div className="review-toolbar">
+                    <h3 className="h3">원본 PDF</h3>
                     <span className="row">
                       <button className="link" aria-label="이전 쪽" disabled={pageNo <= 1} onClick={() => setPageNo(p => p - 1)}>‹</button>
                       <span className="body-sm">{pageNo} / {doc.numPages}쪽</span>
                       <button className="link" aria-label="다음 쪽" disabled={pageNo >= doc.numPages} onClick={() => setPageNo(p => p + 1)}>›</button>
                     </span>
-                    <span className="row">
+                    <span className="review-tools">
                       <button className="btn primary" onClick={() => void scanCurrentPage()}>이 쪽 자동 나누기</button>
                       {([['edit', '경계 고치기'], ['split', '나누기'], ['merge', '합치기']] as [Tool, string][]).map(([k, t]) => <button key={k} className={`btn${tool === k ? ' strong' : ''}`} aria-pressed={tool === k} onClick={() => setTool(k)}>{t}</button>)}
                       <button className="btn" disabled={!history.current.get(cur)?.length} onClick={undo}>되돌리기</button>
@@ -328,15 +382,16 @@ export function Bank() {
 
 /** 4-c 문항 정보(PC). 글자 칸은 칸을 떠날 때 저장한다. */
 function Info({ b, suggest, standards, saveErr, onPatch, onFinish, onNotItem, onNext }: {
-  b: BankItem; suggest: string | null; standards: { code?: string; name?: string }[]; saveErr: boolean;
+  b: BankItem; suggest: string | null; standards: StandardOption[]; saveErr: boolean;
   onPatch: (p: Partial<BankItem>) => Promise<boolean>; onFinish: () => void; onNotItem: () => void; onNext: () => void;
 }) {
   const [source, setSource] = useState(b.source), [no, setNo] = useState(String(b.no)), [answer, setAnswer] = useState(b.answer ?? '');
   const ready = canFinish({ ...b, source });
   return (
-    <div className="card" style={{ padding: 16 }}>
-      <div className="row between"><h3 className="h3">{label(b)} 문항</h3><span className="tag">{b.status === '끝남' ? '✓ 검토 끝남' : '검토 필요'}</span></div>
-      <div className="q-preview">{b.image ? <img src={b.image} alt={`${label(b)} 잘린 문항`} /> : <span className="body-sm">{b.text || '미리보기 없음'}</span>}</div>
+    <div className="card review-inspector">
+      <div className="row"><h3 className="h3">{label(b)} 문항</h3><span className="tag">{b.status === '끝남' ? '✓ 검토 끝남' : '검토 필요'}</span></div>
+      <details className="review-section"><summary>잘린 문항 미리보기</summary><div className="q-preview">{b.image ? <img src={b.image} alt={`${label(b)} 잘린 문항`} /> : <span className="body-sm">{b.text || '미리보기 없음'}</span>}</div></details>
+      <details className="review-section" open={!b.source || undefined}><summary>출처 · 문항 번호</summary>
       <div className="row" style={{ alignItems: 'flex-end' }}>
         <label className="field grow"><span className="label">출처 · 시험 이름</span>
           <input className="input" value={source} onChange={e => setSource(e.target.value)} onBlur={() => source !== b.source && onPatch({ source: source.trim() })} /></label>
@@ -344,6 +399,9 @@ function Info({ b, suggest, standards, saveErr, onPatch, onFinish, onNotItem, on
           <input className="input" inputMode="numeric" value={no} onChange={e => setNo(e.target.value.replace(/\D/g, ''))} onBlur={() => no && Number(no) !== b.no && onPatch({ no: Number(no) })} /></label>
       </div>
       {!source.trim() && <p className="caption">출처를 적어야 검토를 끝낼 수 있어요</p>}
+      </details>
+      <details className="review-section" open={!b.unit || undefined}>
+        <summary>수업 분류<span>{[b.grade && b.grade+'학년', b.semester && b.semester+'학기', b.subject, b.unit].filter(Boolean).join(' · ') || '단원 선택 필요'}</span></summary>
       <BankClassification key={JSON.stringify([b.grade,b.semester,b.subject,b.unit])} initial={b} apply={onPatch} />
       {!b.unit && <>
           {suggest && <div className="row">
@@ -352,11 +410,9 @@ function Info({ b, suggest, standards, saveErr, onPatch, onFinish, onNotItem, on
           </div>}
           <p className="caption">단원을 골라야 검토를 끝낼 수 있어요</p>
         </>}
-      <label className="field"><span className="label">성취기준</span>
-        <select className="input" value={b.standard ?? ''} disabled={!standards.length} onChange={e => onPatch({ standard: e.target.value || null })}>
-          <option value="">성취기준을 골라요</option>{standards.map(x => <option key={x.code} value={x.code}>{x.code} · {x.name ?? '이름 없음'}</option>)}
-        </select></label>
-      {!standards.length && <p className="caption muted">고를 성취기준이 없어요 · 비워도 검토를 끝낼 수 있어요</p>}
+      </details>
+      <details className="review-section"><summary>성취기준<span>{codesOf(b).join(' · ') || '선택 사항'}</span></summary>
+      <StandardPicker key={JSON.stringify(codesOf(b))} options={standards} initial={codesOf(b)} apply={codes => onPatch({ standard: codes })} /></details>
       <label className="field" style={{ width: 120 }}><span className="label">정답</span>
         <input className="input" placeholder="예: 3" value={answer} onChange={e => setAnswer(e.target.value)} onBlur={() => answer !== (b.answer ?? '') && onPatch({ answer: answer.trim() || undefined })} /></label>
       <button className="btn primary block" style={{ marginTop: 16 }} disabled={!ready || b.status === '끝남'} onClick={onFinish}>검토 끝남으로 표시</button>
@@ -372,20 +428,61 @@ function View({ b }: { b: BankItem }) {
     <div className="cell" style={{ marginBottom: 8 }}>
       {b.image && <img src={b.image} alt={`${label(b)} 잘린 문항`} style={{ width: '100%', border: '1px solid var(--hairline)' }} />}
       {!b.image && b.text && <p className="body-sm">{b.text}</p>}
-      {[['출처', `${b.source} ${b.no}번`], ['수업', [b.grade && b.grade+'학년', b.semester && b.semester+'학기', b.subject].filter(Boolean).join(' · ') || '–'], ['단원', b.unit || '–'], ['성취기준', b.standard ?? '–'], ['정답', b.answer ?? '–']].map(([k, v]) => <p key={k} className="body-sm"><span className="label">{k}</span> {v}</p>)}
+      {[['출처', `${b.source} ${b.no}번`], ['수업', [b.grade && b.grade+'학년', b.semester && b.semester+'학기', b.subject].filter(Boolean).join(' · ') || '–'], ['단원', b.unit || '–'], ['성취기준', codesOf(b).join(' · ') || '–'], ['정답', b.answer ?? '–']].map(([k, v]) => <p key={k} className="body-sm"><span className="label">{k}</span> {v}</p>)}
       <p className="caption muted">경계 고치기와 단원·성취기준 고르기는 PC에서 할 수 있어요</p>
     </div>
   );
 }
 
+function StandardPicker({ options, initial, apply, batch = false }: {
+  options: StandardOption[]; initial: string[]; apply?: (codes: string[]) => Promise<boolean>; batch?: boolean;
+}) {
+  const [selected, setSelected] = useState(initial);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const names = new Map(options.map(o => [o.code, o.name]));
+  const code = input.trim();
+  const choices = [...new Set([...selected, ...names.keys()])];
+  const toggle = (value: string) => {
+    setMessage('');
+    setSelected(current => current.includes(value) ? current.filter(c => c !== value) : [...current, value]);
+  };
+  const add = () => {
+    if (!code) return;
+    setSelected(current => [...new Set([...current, code])]); setInput(''); setMessage('');
+  };
+  const save = async () => {
+    if (!apply) return;
+    setBusy(true);
+    try {
+      const codes = code ? [...new Set([...selected, code])] : selected;
+      if (await apply(codes)) {
+        setInput(''); setSelected(batch ? [] : codes); setMessage('저장했어요');
+      } else setMessage('저장하지 못했어요. 다시 시도해 주세요.');
+    } finally { setBusy(false); }
+  };
+  return <fieldset className="bank-classification" disabled={busy}>
+    <legend>성취기준 · {selected.length}개 선택</legend>
+    {choices.length > 0 && <div className="bank-standard-options">{choices.map(value =>
+      <label key={value}><input type="checkbox" name="standard" value={value} checked={selected.includes(value)} onChange={() => toggle(value)} />
+        {value}{names.get(value) && ` · ${names.get(value)}`}</label>)}</div>}
+    <label>성취기준 코드 직접 입력<input name="newStandard" className="input" value={input} onChange={e => setInput(e.target.value)}
+      onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); add(); } }} /></label>
+    <div className="row"><button type="button" className="btn" disabled={!code} onClick={add}>목록에 추가</button>
+      {apply && <button className="btn" disabled={batch && !selected.length && !code} onClick={() => void save()}>{batch ? '선택 문항에 기준 추가' : '성취기준 저장'}</button>}</div>
+    {message && <span className="caption" role="status">{message}</span>}
+  </fieldset>;
+}
+
 /** 일괄 편집 띠. */
-function Batch({ items, hasStandards, onClear, onClassify, onFinish }: { items: BankItem[]; hasStandards: boolean; onClear: () => void; onClassify: (v: Classification) => Promise<boolean>; onFinish: () => void }) {
+function Batch({ items, standards, onStandards, onClear, onClassify, onFinish }: { items: BankItem[]; standards: StandardOption[]; onStandards: (codes: string[]) => Promise<boolean>; onClear: () => void; onClassify: (v: Classification) => Promise<boolean>; onFinish: () => void }) {
   const blocked = items.filter(b => !canFinish(b)).length;
   return (
     <div className="batch">
       <div className="row between"><span className="body-sm" style={{ fontWeight: 600 }}>{items.length}개 골랐어요</span><button className="link" onClick={onClear}>고르기 풀기</button></div>
       <BankClassification batch apply={onClassify} />
-      <button className="btn block" disabled={!hasStandards}>성취기준 붙이기</button>
+      <StandardPicker key={JSON.stringify(items.map(b => b.id))} options={standards} initial={[]} apply={onStandards} batch />
       <button className="btn block" disabled={blocked > 0} onClick={onFinish}>검토 끝남으로 표시</button>
       {blocked > 0 && <p className="caption">출처·단원이 빈 문항 {blocked}개는 표시할 수 없어요</p>}
     </div>

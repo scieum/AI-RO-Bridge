@@ -1,9 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { emptyData, type Data, type StoreName } from '../domain/types';
 import * as vault from './vault';
-
-/** 15분 동안 쓰지 않으면 다시 잠근다(잠금 설계서 기본값, 사용자 확인 전). */
-export const IDLE_MS = 15 * 60_000;
+import { addSample } from '../domain/sample';
 
 export type Phase =
   | { kind: 'loading' } | { kind: 'unsupported' }
@@ -13,9 +11,15 @@ export type Phase =
 
 interface Session {
   phase: Phase; data: Data;
+  preview: boolean;
+  startPreview(): Data;
+  endPreview(): void;
   retry(): void;
   setup(password: string): Promise<void>;
-  unlock(password: string): Promise<void>;
+  hasPassword: boolean;
+  lockNow(): Promise<void>;
+  cancelSetup(): void;
+  unlock(password: string, remember?: boolean): Promise<void>;
   wipe(): Promise<void>;
   /** 저장소 하나를 바꾸고 이 기기에 저장. 실패하면 화면 자료도 그대로 둔다. */
   save<K extends StoreName>(name: K, rows: Data[K]): Promise<void>;
@@ -31,11 +35,19 @@ export const useData = () => useContext(Ctx)!.data;
 export function SessionProvider({ children, active = true }: { children: ReactNode; active?: boolean }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [data, setData] = useState<Data>(emptyData);
+  const [hasPassword, setHasPassword] = useState(false);
+  const [demo, setDemo] = useState<Data | null>(null);
   const key = useRef<CryptoKey | null>(null), dataRef = useRef(data);
   dataRef.current = data;
 
   const load = useCallback(async () => {
     const s = await vault.lockState();
+    if (s.kind !== 'unsupported') {
+      try {
+        const device = await vault.openDevice();
+        if (device) { key.current = device.key; setHasPassword(device.protectedByPassword); setData(device.data); setPhase({ kind: 'open' }); return; }
+      } catch { setPhase({ kind: 'unsupported' }); return; }
+    }
     setPhase(s.kind === 'locked' ? { kind: 'locked', waitUntil: s.waitUntil } : s);
   }, []);
   const started = useRef(false);
@@ -48,27 +60,43 @@ export function SessionProvider({ children, active = true }: { children: ReactNo
 
   const open = (k: CryptoKey, d: Data) => { key.current = k; setData(d); setPhase({ kind: 'open' }); };
   const lock = useCallback((relocked: boolean) => {
-    key.current = null; setData(emptyData()); // 잠긴 동안 학생 자료를 메모리·화면에 두지 않는다
+    key.current = null; setDemo(null); setData(emptyData());
     setPhase({ kind: 'locked', relocked, waitUntil: 0 });
   }, []);
 
   useEffect(() => {
-    if (phase.kind !== 'open') return;
-    let timer = setTimeout(() => lock(true), IDLE_MS);
-    const touch = () => { clearTimeout(timer); timer = setTimeout(() => lock(true), IDLE_MS); };
-    const events = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
-    events.forEach(e => window.addEventListener(e, touch, { passive: true }));
-    return () => { clearTimeout(timer); events.forEach(e => window.removeEventListener(e, touch)); };
-  }, [phase.kind, lock]);
+    const syncLock = (event: StorageEvent) => {
+      if (event.key === 'airo-bridge:manual-lock') lock(true);
+    };
+    window.addEventListener('storage', syncLock);
+    return () => window.removeEventListener('storage', syncLock);
+  }, [lock]);
+  const finishLock = () => {
+    lock(true);
+    try { localStorage.setItem('airo-bridge:manual-lock', crypto.randomUUID()); } catch { /* current tab is locked */ }
+  };
 
   const value: Session = {
-    phase, data,
+    phase, hasPassword, data: demo ?? data, preview: !!demo,
+    startPreview: () => { const next = demo ?? addSample(emptyData()); setDemo(next); return next; },
+    endPreview: () => setDemo(null),
     retry: () => { setPhase({ kind: 'loading' }); void load(); },
-    setup: async pw => { const r = await vault.setup(pw); open(r.key, r.data); },
-    unlock: async pw => { const r = await vault.unlock(pw); open(r.key, r.data); },
-    wipe: async () => { await vault.wipe(); key.current = null; setData(emptyData()); setPhase({ kind: 'new', wiped: true }); },
-    save: async (name, rows) => { await vault.saveStore(key.current!, name, rows); setData(d => ({ ...d, [name]: rows })); },
-    replaceAll: async d => { await vault.saveAll(key.current!, d); setData(d); },
+    lockNow: async () => {
+      if (!hasPassword) { setPhase({ kind: 'new' }); return; }
+      await vault.forgetOpen(); finishLock();
+    },
+    cancelSetup: () => setPhase({ kind: 'open' }),
+    setup: async pw => { await vault.setup(pw, dataRef.current); setHasPassword(true); finishLock(); },
+    unlock: async (pw, remember) => { const r = await vault.unlock(pw); if (remember) await vault.rememberOpen(r.key); setHasPassword(true); open(r.key, r.data); },
+    wipe: async () => { await vault.wipe(); key.current = null; setData(emptyData()); setHasPassword(false); await load(); },
+    save: async (name, rows) => {
+      if (demo) { setDemo(d => d && ({ ...d, [name]: rows })); return; }
+      await vault.saveStore(key.current!, name, rows); setData(d => ({ ...d, [name]: rows }));
+    },
+    replaceAll: async d => {
+      if (demo) { setDemo(current => current && d); return; }
+      await vault.saveAll(key.current!, d); setData(d);
+    },
     checkPassword: pw => vault.checkPassword(pw),
     changePassword: async (oldPw, newPw) => { key.current = await vault.changePassword(oldPw, newPw, dataRef.current); },
   };
@@ -77,7 +105,8 @@ export function SessionProvider({ children, active = true }: { children: ReactNo
 
 /** 학생 자료가 아닌 이 기기 브라우저의 화면 설정(저장소 밖). */
 export function useSetting<T>(name: 'mask' | 'lastClass' | 'paper', initial: T): [T, (v: T) => void] {
-  const k = `airo-bridge:${name}`;
+  const { preview } = useSession();
+  const k = preview && name === 'lastClass' ? 'airo-bridge:demo-class' : `airo-bridge:${name}`;
   const [v, setV] = useState<T>(() => { try { const s = localStorage.getItem(k); return s === null ? initial : JSON.parse(s); } catch { return initial; } });
   useEffect(() => {
     const on = (e: StorageEvent | Event) => { if (!(e instanceof StorageEvent) || e.key === k) { try { const s = localStorage.getItem(k); setV(s === null ? initial : JSON.parse(s)); } catch { /* 설정을 못 읽으면 기본값 */ } } };

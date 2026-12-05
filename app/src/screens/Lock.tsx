@@ -76,6 +76,7 @@ export function LockScreen() {
   const [step, setStep] = useState<1 | 2>(1);
   const [pw, setPw] = useState(''), [first, setFirst] = useState('');
   const [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [forgot, setForgot] = useState<'closed' | 'open' | 'confirm'>('closed'), [wipeErr, setWipeErr] = useState(false);
   const [corrupt, setCorrupt] = useState(false);
   const wait = useWait();
@@ -105,10 +106,8 @@ export function LockScreen() {
     };
     return (
       <Frame>
-        <Head title="잠금 암호 정하기" step={`${step} / 2`} desc="이 기기 브라우저에 저장하는 자료를 이 암호로 잠가요{'\n'}앱을 열 때마다 이 암호를 넣어요"
-          extra={phase.wiped
-            ? <div className="band tint" style={{ padding: 12, marginTop: 12, textAlign: 'left' }}><p className="body-sm">이 기기 자료를 모두 지웠어요</p><p className="caption muted">백업 파일이 있으면 새 암호를 정한 뒤 자료 관리 → 백업 불러오기로 되살려요</p></div>
-            : <p className="caption muted" style={{ marginTop: 8 }}>이 기기에는 아직 자료가 없어요{'\n'}암호를 정한 뒤 자료를 넣거나 샘플로 둘러봐요</p>} />
+        <Head title="잠금 암호 정하기" step={`${step} / 2`} desc="이 기기의 자료를 잠글 때 사용할 암호를 정해 주세요." />
+        <button className="link" onClick={s.cancelSetup} disabled={busy}>잠그지 않고 돌아가기</button>
         <form onSubmit={submit}>
           <PasswordField key={step} inputRef={input} label={step === 1 ? '새 암호' : '한 번 더 입력'} value={pw} onChange={v => { setPw(v); if (step === 1) setErr(null); }} error={err} rule={step === 1 && !err} />
           {step === 2 && (
@@ -120,7 +119,7 @@ export function LockScreen() {
           )}
           <div className="row" style={{ marginTop: 16 }}>
             {step === 2 && <button type="button" className="link" onClick={() => { setStep(1); setPw(''); setErr(null); }}>← 이전</button>}
-            <button className="btn primary grow" style={{ minHeight: 48 }} disabled={busy || (step === 1 ? pw.length < MIN_LENGTH : !pw)}>{step === 1 ? '다음' : '암호 정하기'}</button>
+            <button className="btn primary grow" style={{ minHeight: 48 }} disabled={busy || (step === 1 ? pw.length < MIN_LENGTH : !pw)}>{step === 1 ? '다음' : '암호 설정하고 잠그기'}</button>
           </div>
         </form>
         <StoredLine />
@@ -132,7 +131,7 @@ export function LockScreen() {
     e.preventDefault();
     if (!pw || wait.left) return;
     setBusy(true); setCorrupt(false);
-    try { await s.unlock(pw); } catch (x) {
+    try { await s.unlock(pw, remember); } catch (x) {
       const r = x instanceof LockError ? x : null;
       if (r?.reason === 'wait') { setErr(null); setPw(''); wait.start(r.waitUntil); }
       else if (r?.reason === 'wrong') fail('암호가 맞지 않아요\n다시 입력해 주세요');
@@ -142,9 +141,10 @@ export function LockScreen() {
   const doWipe = async () => { setWipeErr(false); try { await s.wipe(); } catch { setWipeErr(true); } };
   return (
     <Frame>
-      <Head title="이 기기 잠금" desc={phase.relocked ? '15분 동안 쓰지 않아 잠갔어요\n다시 열려면 잠금 암호를 넣어요' : '이 기기 브라우저에 저장된 자료를 암호로 잠가 두었어요\n이 기기에서 정한 잠금 암호를 넣어요'} />
+      <Head title="이 기기 잠금" desc={phase.relocked ? '이 기기를 잠갔어요\n다시 열려면 잠금 암호를 넣어요' : '이 기기 브라우저에 저장된 자료를 암호로 잠가 두었어요\n이 기기에서 정한 잠금 암호를 넣어요'} />
       <form onSubmit={unlock}>
         <PasswordField inputRef={input} label="잠금 암호" value={pw} onChange={setPw} error={wait.left ? null : err} disabled={!!wait.left} />
+        <label className="row"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />다시 잠그기 전까지 이 기기에서 열린 상태 유지</label>
         {!!wait.left && <WaitNotice left={wait.left} />}
         {corrupt && <button type="button" className="btn" style={{ marginTop: 8 }} onClick={() => { setCorrupt(false); setErr(null); }}>다시 시도</button>}
         <button className="btn primary block" style={{ minHeight: 48, marginTop: 16 }} disabled={busy || !pw || !!wait.left}>잠금 풀기</button>
