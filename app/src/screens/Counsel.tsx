@@ -93,7 +93,8 @@ function Sheet({ v }: { v: View }) {
           {v.items.map((it, i) => (
             <div key={it.id} style={{ breakInside: 'avoid', marginBottom: '5cqw' }}>
               <p><b>{i + 1}.</b> {it.text ?? ''} {it.points && <span style={{ float: 'right', fontWeight: 600 }}>[{it.points}점]</span>}</p>
-              {it.image && <img src={it.image} alt={`${i + 1}번 문항`} style={{ width: '100%', filter: 'grayscale(1)' }} />}
+              {/* 쪽 폭의 절반(2단 한 단)을 학습지 한 칸 폭으로: 좁게 자른 문항이 확대되지 않고 모두 같은 배율로 나온다 */}
+              {it.image && <img src={it.image} alt={`${i + 1}번 문항`} style={{ width: it.box ? `${Math.min(100, it.box[2] * 200)}%` : '100%', filter: 'grayscale(1)' }} />}
               <p style={{ marginTop: '1cqw', fontSize: '1.8cqw' }}><span className="tag" style={{ fontSize: 'inherit' }}>단원 · {it.unit}</span> <span className="muted">출처 · {it.source} {it.no}번</span></p>
             </div>
           ))}

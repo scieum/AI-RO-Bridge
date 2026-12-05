@@ -11,14 +11,18 @@ describe('문항 경계 찾기', () => {
       t('2. 그림을 보고 답하시오', 0.08, 0.45), t('1) 각주처럼 보이는 줄', 0.08, 0.5),
       t('3. 오른쪽 단 첫 문항', 0.55, 0.1), t('본문', 0.57, 0.3),
       t('4) 넷째', 0.55, 0.6), t('끝 줄', 0.57, 0.9),
+      t('2', 0.49, 0.96, 0.01),                          // 쪽 번호: 상자 밖
     ];
     const qs = findBoxes(page);
     expect(qs.map(q => q.no)).toEqual([1, 2, 3, 4]);
     const [q1, q2, q3, q4] = qs.map(q => q.box);
     expect(q1[1]).toBeLessThan(0.1); expect(q1[1] + q1[3]).toBeLessThan(0.45);   // 1번은 2번 머리 앞에서 끝난다
     expect(q2[1] + q2[3]).toBeGreaterThan(0.5);                                   // 각주 '1)'은 2번 안에 남는다
+    expect(q2[1] + q2[3]).toBeLessThan(0.96);                                     // 쪽 번호까지 늘어나지 않는다
     expect(q3[0]).toBeGreaterThanOrEqual(0.5); expect(q4[1] + q4[3]).toBeGreaterThan(0.9);
     expect(q1[1]).toBeGreaterThan(0.03 + 0.015);                                  // 머리글은 상자 밖
+    expect(q1[0] + q1[2]).toBeLessThan(0.5);                                      // 가운데 세로줄은 왼단 상자 밖
+    expect(q1[0] + q1[2]).toBeCloseTo(0.4 + 0.008);                               // 오른쪽 끝은 본문 끝(머리글 폭 무시)
   });
   it('글자가 없는 쪽(스캔본)은 빈 목록', () => expect(findBoxes([])).toEqual([]));
 });

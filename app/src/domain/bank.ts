@@ -17,7 +17,8 @@ const clamp = ([x, y, w, h]: Box): Box => {
  * shortcut: 글자 위치만 쓰는 규칙이라 공통 지문·그림만 있는 문항은 교사가 고친다(모든 문항이 '검토 필요'로 시작하는 이유).
  */
 export function findBoxes(pieces: TextPiece[]): { no: number; box: Box }[] {
-  const text = pieces.filter(p => p.str.trim());
+  // 숫자만 있는 조각('2', '- 2 -')은 쪽 번호로 보고 경계 계산에서 뺀다(가운데 아래 쪽 번호가 왼단 상자를 세로줄까지 늘렸다).
+  const text = pieces.filter(p => p.str.trim() && !/^[-–\s\d]+$/.test(p.str.trim()));
   const heads = text.filter(p => MARK.test(p.str.trim()));
   const two = heads.some(p => p.x >= 0.5) && heads.some(p => p.x < 0.5);
   const cols: [number, number][] = two ? [[0, 0.5], [0.5, 1]] : [[0, 1]];
@@ -26,15 +27,18 @@ export function findBoxes(pieces: TextPiece[]): { no: number; box: Box }[] {
   for (const [a, b] of cols) {
     const inCol = text.filter(p => p.x >= a && p.x < b);
     if (!inCol.length) continue;
-    // 가운데를 가로지르는 머리글이 있어도 상자는 단 밖으로 넘지 않는다.
-    const left = Math.min(...inCol.map(p => p.x)), right = Math.min(b, Math.max(...inCol.map(p => p.x + p.w))), bottom = Math.max(...inCol.map(p => p.y + p.h));
+    const left = Math.min(...inCol.map(p => p.x)), bottom = Math.max(...inCol.map(p => p.y + p.h));
     // 번호가 앞 문항보다 크지 않으면 선지·각주의 '1)'로 보고 머리에서 뺀다(그 줄은 앞 문항 안에 남는다).
     const hs = heads.filter(p => inCol.includes(p) && p.x - left < 0.06).sort((p, q) => p.y - q.y)
       .map(p => ({ p, no: Number(MARK.exec(p.str.trim())![1]) }))
       .filter(h => (h.no > last ? (last = h.no, true) : false));
+    if (!hs.length) continue;
+    // 오른쪽 끝은 첫 문항 아래 글자로만 잰다(위쪽 머리글은 빼고), 상자는 단 경계(가운데 세로줄)를 넘지 않는다.
+    const ends = inCol.filter(p => p.y >= hs[0].p.y - PAD).map(p => p.x + p.w).filter(r => r <= b);
+    const edge = Math.min(b - (two ? PAD / 2 : 0), (ends.length ? Math.max(...ends) : b) + PAD);
     hs.forEach(({ p, no }, i) => {
       const top = p.y - PAD, end = i + 1 < hs.length ? hs[i + 1].p.y - PAD : bottom + PAD;
-      out.push({ no, box: clamp([left - PAD, top, right - left + 2 * PAD, end - top]) });
+      out.push({ no, box: clamp([left - PAD, top, edge - (left - PAD), end - top]) });
     });
   }
   return out;
