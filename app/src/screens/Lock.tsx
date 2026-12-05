@@ -99,23 +99,23 @@ export function LockScreen() {
     const submit = async (e: FormEvent) => {
       e.preventDefault();
       if (step === 1) { if (pw.length < MIN_LENGTH) return; setFirst(pw); setPw(''); setErr(null); setStep(2); return; }
-      if (pw !== first) return fail('두 암호가 달라요. 다시 입력해 주세요');
+      if (pw !== first) return fail('두 암호가 달라요\n다시 입력해 주세요');
       setBusy(true);
-      try { await s.setup(pw); } catch { setErr('잠그지 못했어요. 자료는 그대로예요. 다시 눌러 주세요'); } finally { setBusy(false); }
+      try { await s.setup(pw); } catch { setErr('잠그지 못했어요\n자료는 그대로예요\n다시 눌러 주세요'); } finally { setBusy(false); }
     };
     return (
       <Frame>
-        <Head title="잠금 암호 정하기" step={`${step} / 2`} desc="이 기기 브라우저에 저장하는 자료를 이 암호로 잠가요. 앱을 열 때마다 이 암호를 넣어요"
+        <Head title="잠금 암호 정하기" step={`${step} / 2`} desc="이 기기 브라우저에 저장하는 자료를 이 암호로 잠가요{'\n'}앱을 열 때마다 이 암호를 넣어요"
           extra={phase.wiped
             ? <div className="band tint" style={{ padding: 12, marginTop: 12, textAlign: 'left' }}><p className="body-sm">이 기기 자료를 모두 지웠어요</p><p className="caption muted">백업 파일이 있으면 새 암호를 정한 뒤 자료 관리 → 백업 불러오기로 되살려요</p></div>
-            : <p className="caption muted" style={{ marginTop: 8 }}>이 기기에는 아직 자료가 없어요. 암호를 정한 뒤 자료를 넣거나 샘플로 둘러봐요</p>} />
+            : <p className="caption muted" style={{ marginTop: 8 }}>이 기기에는 아직 자료가 없어요{'\n'}암호를 정한 뒤 자료를 넣거나 샘플로 둘러봐요</p>} />
         <form onSubmit={submit}>
           <PasswordField key={step} inputRef={input} label={step === 1 ? '새 암호' : '한 번 더 입력'} value={pw} onChange={v => { setPw(v); if (step === 1) setErr(null); }} error={err} rule={step === 1 && !err} />
           {step === 2 && (
             <div className="warn" style={{ marginTop: 16, padding: '12px 16px' }}>
               <p className="label">! 암호를 잊으면 자료를 되살릴 수 없어요</p>
               <p className="body-sm">앱을 연 뒤 자료 관리에서 백업 파일을 내려받아 두세요</p>
-              <p className="caption muted">백업 파일은 이 잠금 암호로 잠기지 않아요. 학생 정보가 들어 있으니 안전한 곳에 보관하세요</p>
+              <p className="caption muted">백업 파일은 이 잠금 암호로 잠기지 않아요{'\n'}학생 정보가 들어 있으니 안전한 곳에 보관하세요</p>
             </div>
           )}
           <div className="row" style={{ marginTop: 16 }}>
@@ -135,14 +135,14 @@ export function LockScreen() {
     try { await s.unlock(pw); } catch (x) {
       const r = x instanceof LockError ? x : null;
       if (r?.reason === 'wait') { setErr(null); setPw(''); wait.start(r.waitUntil); }
-      else if (r?.reason === 'wrong') fail('암호가 맞지 않아요. 다시 입력해 주세요');
-      else { setCorrupt(true); setErr('자료를 열지 못했어요. 다시 시도해 주세요'); }
+      else if (r?.reason === 'wrong') fail('암호가 맞지 않아요\n다시 입력해 주세요');
+      else { setCorrupt(true); setErr('자료를 열지 못했어요\n다시 시도해 주세요'); }
     } finally { setBusy(false); }
   };
   const doWipe = async () => { setWipeErr(false); try { await s.wipe(); } catch { setWipeErr(true); } };
   return (
     <Frame>
-      <Head title="이 기기 잠금" desc={phase.relocked ? '15분 동안 쓰지 않아 잠갔어요. 다시 열려면 잠금 암호를 넣어요' : '이 기기 브라우저에 저장된 자료를 암호로 잠가 두었어요. 이 기기에서 정한 잠금 암호를 넣어요'} />
+      <Head title="이 기기 잠금" desc={phase.relocked ? '15분 동안 쓰지 않아 잠갔어요\n다시 열려면 잠금 암호를 넣어요' : '이 기기 브라우저에 저장된 자료를 암호로 잠가 두었어요\n이 기기에서 정한 잠금 암호를 넣어요'} />
       <form onSubmit={unlock}>
         <PasswordField inputRef={input} label="잠금 암호" value={pw} onChange={setPw} error={wait.left ? null : err} disabled={!!wait.left} />
         {!!wait.left && <WaitNotice left={wait.left} />}
@@ -153,7 +153,7 @@ export function LockScreen() {
       {forgot === 'open' && (
         <div className="box stack" style={{ marginTop: 16 }}>
           <p className="title">잠금 암호는 되살릴 수 없어요</p>
-          <p className="body-sm">이 앱은 암호를 어디에도 남기지 않아요. 암호 없이는 잠긴 자료를 열 수도, 백업으로 내려받을 수도 없어요</p>
+          <p className="body-sm">이 앱은 암호를 어디에도 남기지 않아요{'\n'}암호 없이는 잠긴 자료를 열 수도, 백업으로 내려받을 수도 없어요</p>
           <p className="body-sm">백업 파일이 있으면: 이 기기 자료를 지우고 새 암호를 정한 뒤, 자료 관리 → 백업 불러오기로 되살려요</p>
           <button className="btn block" onClick={() => setForgot('confirm')}>이 기기 자료 모두 지우고 새로 시작</button>
           <button className="link" onClick={() => setForgot('closed')}>닫기</button>
@@ -163,8 +163,8 @@ export function LockScreen() {
         <div className="box strong stack" style={{ marginTop: 16 }}>
           <h2 className="h3">정말 지울까요?</h2>
           <p className="body-sm">이 기기에 잠긴 학생 자료가 모두 지워져요</p>
-          <p className="caption">지운 자료는 되살릴 수 없어요. 백업 파일이 있으면 그 파일로만 되살려요</p>
-          {wipeErr && <p className="alert" role="alert">! 지우지 못했어요. 다시 눌러 주세요</p>}
+          <p className="caption">지운 자료는 되살릴 수 없어요{'\n'}백업 파일이 있으면 그 파일로만 되살려요</p>
+          {wipeErr && <p className="alert" role="alert">! 지우지 못했어요{'\n'}다시 눌러 주세요</p>}
           <div className="row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <button className="btn strong" onClick={doWipe}>✕ 지우기</button>
             <button className="btn" onClick={() => setForgot('closed')}>취소</button>
@@ -193,15 +193,15 @@ export function ChangePassword({ onDone }: { onDone: () => void }) {
       setBusy(true);
       try { await s.checkPassword(pw); setOld(pw); go(2); } catch (x) {
         const r = x instanceof LockError ? x : null;
-        if (r?.reason === 'wait') { setErr(null); setPw(''); wait.start(r.waitUntil); } else fail('암호가 맞지 않아요. 다시 입력해 주세요');
+        if (r?.reason === 'wait') { setErr(null); setPw(''); wait.start(r.waitUntil); } else fail('암호가 맞지 않아요\n다시 입력해 주세요');
       } finally { setBusy(false); }
     } else if (step === 2) {
       if (pw === old) return fail('기존 암호와 달라야 해요');
       setNext(pw); go(3);
     } else {
-      if (pw !== next) return fail('두 암호가 달라요. 다시 입력해 주세요');
+      if (pw !== next) return fail('두 암호가 달라요\n다시 입력해 주세요');
       setBusy(true);
-      try { await s.changePassword(old, next); onDone(); } catch { setErr('잠그지 못했어요. 자료는 그대로예요. 다시 눌러 주세요'); } finally { setBusy(false); }
+      try { await s.changePassword(old, next); onDone(); } catch { setErr('잠그지 못했어요\n자료는 그대로예요\n다시 눌러 주세요'); } finally { setBusy(false); }
     }
   };
   return (

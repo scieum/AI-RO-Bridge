@@ -62,7 +62,7 @@ export function Input() {
   const goTop = () => requestAnimationFrame(() => top.current?.scrollIntoView({ behavior: 'smooth' }));
 
   const save = async (next: Data, d: Done) => {
-    try { await s.replaceAll(next); } catch { setError('이 기기에 저장하지 못했어요. 다시 눌러 주세요'); return; }
+    try { await s.replaceAll(next); } catch { setError('이 기기에 저장하지 못했어요\n다시 눌러 주세요'); return; }
     setMerge(null); setEdit(null); setDone(d); goTop();
   };
   const apply = async (mode?: 'merge' | 'new') => {
@@ -105,7 +105,7 @@ export function Input() {
       if (t === 'a') await s.save('assessments', data.assessments.filter(a => a.id !== id));
       else await s.save('mocks', data.mocks.filter(m => m.exam !== id));
       setConfirmDel(null);
-    } catch { setError('이 기기에 저장하지 못했어요. 다시 눌러 주세요'); }
+    } catch { setError('이 기기에 저장하지 못했어요\n다시 눌러 주세요'); }
   };
 
   const recent = [
@@ -153,7 +153,7 @@ export function Input() {
             </div>
             {failed && (
               <div className="fail-band">
-                <p className="body-sm" style={{ fontWeight: 600 }}><span className="title">!</span> 표를 찾지 못했어요. 복사한 범위를 다시 확인해 주세요</p>
+                <p className="body-sm" style={{ fontWeight: 600 }}><span className="title">!</span> 표를 찾지 못했어요{'\n'}복사한 범위를 다시 확인해 주세요</p>
                 <p className="caption muted">머리글 줄까지 함께 복사했는지 봐 주세요{'\n'}그래도 안 되면 캡처로 넣는 방법이 P1에서 열려요</p>
               </div>
             )}

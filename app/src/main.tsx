@@ -9,6 +9,7 @@ import { Home } from './screens/Home';
 import { Counsel } from './screens/Counsel';
 import { DataPanel } from './screens/DataPanel';
 import { Pending } from './screens/Pending';
+import { Bank } from './screens/Bank';
 import { Minimum } from './screens/Minimum';
 import { Student } from './screens/Student';
 import { Input } from './screens/Input';
@@ -32,7 +33,7 @@ function App() {
         <Route path="/criteria" element={<Criteria />} />
         <Route path="/minimum" element={<Minimum />} />
         <Route path="/student/:sid?" element={<Student />} />
-        <Route path="/bank" element={<Pending title="문항 파일 올리기" />} />
+        <Route path="/bank" element={<Bank />} />
         <Route path="*" element={<Pending title="찾는 화면이 없어요" />} />
       </Routes>
       {panel && <DataPanel onClose={() => setPanel(false)} />}

@@ -18,8 +18,14 @@ export interface Criterion { areas: Core[]; count: number; sum: number; required
 export interface Target { id: string; studentId: string; rank: number; university: string; unit: string; criterion: Criterion | null; updatedAt: string }
 /** preRates·itemIds·nextDate는 핸드오프 제안 칸('향상' 계산에 처방 전 정답률이 필요). */
 export interface Prescription { id: string; studentId: string; units: string[]; preRates: Record<string, number>; memo: string; date: string; nextDate: string | null; itemIds: string[]; recheckAssessmentId: string | null }
-/** 검토 상태는 핸드오프 제안 칸. F18 화면 전까지는 비어 있다. */
-export interface BankItem { id: string; unit: string; standard: string | null; status: '검토 필요' | '끝남' | '문항 아님'; source: string; no: number; text?: string; image?: string; points?: number }
+/**
+ * 검토 상태는 핸드오프 제안 칸. file·page·box·answer는 F18 화면이 채운다(설계서 확인 필요 4·5의 데이터 모델 보완).
+ * 원본 PDF는 저장하지 않는다: 다시 열면 같은 이름의 파일을 올려야 경계를 고칠 수 있다.
+ */
+export interface BankItem {
+  id: string; unit: string; standard: string | null; status: '검토 필요' | '끝남' | '문항 아님'; source: string; no: number; text?: string; image?: string; points?: number;
+  file?: string; page?: number; box?: [number, number, number, number]; answer?: string;
+}
 
 /** 기준 라이브러리(F10·F17) 출처: U:NAVI 참고자료 근거 또는 교사가 적은 글자(링크로 열지 않음). */
 export type CriterionSource =

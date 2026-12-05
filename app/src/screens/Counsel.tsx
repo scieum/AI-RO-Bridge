@@ -155,7 +155,7 @@ export function Counsel() {
     const rates = Object.fromEntries(weak.filter(w => units.includes(w.unit)).map(w => [w.unit, w.rate]));
     const rx: Prescription = { id: last?.date === today() ? last.id : `rx-${Date.now()}`, studentId: sid, units, preRates: rates, memo, date: today(), nextDate: nextDate || null, itemIds: items.map(i => i.id), recheckAssessmentId: null };
     try { await s.save('prescriptions', [...data.prescriptions.filter(p => p.id !== rx.id), rx]); setSaved(`${today()} 저장됨`); }
-    catch { setSaved('이 기기에 저장하지 못했어요. 다시 눌러 주세요'); }
+    catch { setSaved('이 기기에 저장하지 못했어요\n다시 눌러 주세요'); }
   };
   const printBtns = (cls = '') => <>
     <button className={`btn ${cls}`} disabled={tab === 'sheet' && sheetEmpty} onClick={() => setPrinting(tab)}>인쇄</button>
@@ -232,7 +232,7 @@ export function Counsel() {
               <div className="value-box stack">
                 <p className="body-sm">문항 은행에 문항이 없어요</p>
                 <p className="caption muted">가진 문항 파일을 올려 문항으로 나누면 여기서 담을 수 있어요</p>
-                <button className="btn" onClick={() => nav('/bank')}>문항 파일 올리기</button>
+                <button className="btn" onClick={() => nav('/bank?from=counsel')}>문항 파일 올리기</button>
               </div>
             )}
             <label className="label" htmlFor="memo">메모</label>

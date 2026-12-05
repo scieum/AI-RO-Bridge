@@ -1,0 +1,69 @@
+import type { BankItem } from './types';
+
+/** 문항 파일 올리기(F18) 계산 — runs/2026-12-04-문항은행/plan/02-spec.md. 좌표는 모두 쪽 크기에 대한 0~1 비율, 왼쪽 위 기준. */
+export type Box = [x: number, y: number, w: number, h: number];
+export interface TextPiece { str: string; x: number; y: number; w: number; h: number }
+
+const PAD = 0.008;
+const MARK = /^(\d{1,2})\s*[.)]/;
+const clamp = ([x, y, w, h]: Box): Box => {
+  const x0 = Math.max(0, x), y0 = Math.max(0, y);
+  return [x0, y0, Math.min(1, x + w) - x0, Math.min(1, y + h) - y0];
+};
+
+/**
+ * 쪽 글자에서 문항 경계를 찾는다. 단(段) 왼쪽 끝에서 '1.'·'2)'처럼 시작하는 글자를 문항 머리로 보고,
+ * 다음 머리(또는 단의 끝 글자)까지를 한 문항으로 자른다. 2단 편집은 머리가 양쪽 반에 다 있으면 2단으로 본다.
+ * shortcut: 글자 위치만 쓰는 규칙이라 공통 지문·그림만 있는 문항은 교사가 고친다(모든 문항이 '검토 필요'로 시작하는 이유).
+ */
+export function findBoxes(pieces: TextPiece[]): { no: number; box: Box }[] {
+  const text = pieces.filter(p => p.str.trim());
+  const heads = text.filter(p => MARK.test(p.str.trim()));
+  const two = heads.some(p => p.x >= 0.5) && heads.some(p => p.x < 0.5);
+  const cols: [number, number][] = two ? [[0, 0.5], [0.5, 1]] : [[0, 1]];
+  const out: { no: number; box: Box }[] = [];
+  let last = 0;
+  for (const [a, b] of cols) {
+    const inCol = text.filter(p => p.x >= a && p.x < b);
+    if (!inCol.length) continue;
+    // 가운데를 가로지르는 머리글이 있어도 상자는 단 밖으로 넘지 않는다.
+    const left = Math.min(...inCol.map(p => p.x)), right = Math.min(b, Math.max(...inCol.map(p => p.x + p.w))), bottom = Math.max(...inCol.map(p => p.y + p.h));
+    // 번호가 앞 문항보다 크지 않으면 선지·각주의 '1)'로 보고 머리에서 뺀다(그 줄은 앞 문항 안에 남는다).
+    const hs = heads.filter(p => inCol.includes(p) && p.x - left < 0.06).sort((p, q) => p.y - q.y)
+      .map(p => ({ p, no: Number(MARK.exec(p.str.trim())![1]) }))
+      .filter(h => (h.no > last ? (last = h.no, true) : false));
+    hs.forEach(({ p, no }, i) => {
+      const top = p.y - PAD, end = i + 1 < hs.length ? hs[i + 1].p.y - PAD : bottom + PAD;
+      out.push({ no, box: clamp([left - PAD, top, right - left + 2 * PAD, end - top]) });
+    });
+  }
+  return out;
+}
+
+/** 상자 안 높이 y(쪽 비율)에서 위아래 둘로 나눈다. y가 상자 밖이면 null. */
+export function splitBox([x, y, w, h]: Box, at: number): [Box, Box] | null {
+  if (at <= y + 0.01 || at >= y + h - 0.01) return null;
+  return [[x, y, w, at - y], [x, at, w, y + h - at]];
+}
+
+/** 두 상자를 감싸는 상자 하나. */
+export function mergeBoxes(a: Box, b: Box): Box {
+  const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+  return [x, y, Math.max(a[0] + a[2], b[0] + b[2]) - x, Math.max(a[1] + a[3], b[1] + b[3]) - y];
+}
+
+/** 손잡이 끌기: 고칠 변(l·t·r·b 조합)을 (dx, dy)만큼 옮긴다. 너무 작아지지 않게 막는다. */
+export function dragBox([x, y, w, h]: Box, edges: string, dx: number, dy: number): Box {
+  let l = x, t = y, r = x + w, b = y + h;
+  if (edges.includes('l')) l = Math.min(l + dx, r - 0.02);
+  if (edges.includes('r')) r = Math.max(r + dx, l + 0.02);
+  if (edges.includes('t')) t = Math.min(t + dy, b - 0.02);
+  if (edges.includes('b')) b = Math.max(b + dy, t + 0.02);
+  return clamp([l, t, r - l, b - t]);
+}
+
+/** 출처 시험 이름 기본값: 파일 이름에서 확장자를 떼고 밑줄을 띄어쓰기로(확인 필요 6 기본값). */
+export const sourceFromFile = (name: string) => name.replace(/\.pdf$/i, '').replace(/_/g, ' ').trim();
+
+/** 검토 끝남으로 표시하려면 출처와 단원이 있어야 한다(결정: 출처·단원 필수). */
+export const canFinish = (b: BankItem) => !!b.source.trim() && !!b.unit.trim();

@@ -168,7 +168,7 @@ export function Minimum() {
                   <span className="right">{e.gap && e.gap.short > 0 ? `모자란 등급 ${e.gap.short}` : verdict === '충족' ? '기준 충족' : e.judged.reason}</span>
                 </button>
               );
-            }) : <div className="card body-sm">{verdict} 학생이 없어요. 다른 판정을 골라 보세요</div>}
+            }) : <div className="card body-sm" style={{ whiteSpace: 'pre-line' }}>{verdict} 학생이 없어요{'\n'}다른 판정을 골라 보세요</div>}
           </div>
         </div>
         <div ref={detail}>{picked && <Detail key={picked.student.id} e={picked} data={data} />}</div>

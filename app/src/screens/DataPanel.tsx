@@ -33,7 +33,7 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
       const a = document.createElement('a'); a.href = url; a.download = backupFileName(); a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMsg(m => ({ ...m, down: undefined }));
-    } catch { setMsg(m => ({ ...m, down: '! 내려받지 못했어요. 다시 눌러 주세요' })); }
+    } catch { setMsg(m => ({ ...m, down: '! 내려받지 못했어요\n다시 눌러 주세요' })); }
   };
   const pick = async (f: File | undefined) => {
     if (!f) return;
@@ -44,15 +44,15 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
   };
   const restore = async () => {
     try { await s.replaceAll(pending!); setPending(null); setDeleted(false); setMsg(m => ({ ...m, up: '백업을 불러왔어요' })); }
-    catch { setMsg(m => ({ ...m, up: '! 불러오지 못했어요. 지금 자료는 그대로예요' })); }
+    catch { setMsg(m => ({ ...m, up: '! 불러오지 못했어요\n지금 자료는 그대로예요' })); }
   };
   const sample = async () => {
     try { await s.replaceAll(addSample(data)); setDeleted(false); setMsg(m => ({ ...m, sample: '샘플 자료를 넣었어요' })); }
-    catch { setMsg(m => ({ ...m, sample: '! 샘플을 넣지 못했어요. 다시 눌러 주세요' })); }
+    catch { setMsg(m => ({ ...m, sample: '! 샘플을 넣지 못했어요\n다시 눌러 주세요' })); }
   };
   const removeAll = async () => {
     try { await s.replaceAll(emptyData()); setDelStep(1); setDeleted(true); setMsg(m => ({ ...m, del: undefined })); }
-    catch { setMsg(m => ({ ...m, del: '! 지우지 못했어요. 다시 눌러 주세요' })); }
+    catch { setMsg(m => ({ ...m, del: '! 지우지 못했어요\n다시 눌러 주세요' })); }
   };
 
   return (
@@ -136,7 +136,7 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
             </div>
             {n.targets > 0 && <p style={{ marginTop: 8, textAlign: 'right' }}><span className="tag">교사 입력·미검수</span></p>}
             <p className="body-sm" style={{ marginTop: 8 }}>그 밖의 자료 {n.other}건 · 문항별 정오, 성취기준, 처방, 기준, 문항 은행</p>
-            <p className="caption muted" style={{ marginTop: 8 }}>· 다른 기기나 다른 브라우저에서는 이 자료가 보이지 않아요<br />· 브라우저의 사이트 데이터를 지우면 자료도 사라져요. 백업 파일을 따로 보관해요</p>
+            <p className="caption muted" style={{ marginTop: 8 }}>· 다른 기기나 다른 브라우저에서는 이 자료가 보이지 않아요<br />· 브라우저의 사이트 데이터를 지우면 자료도 사라져요{'\n'}백업 파일을 따로 보관해요</p>
             <div style={{ borderTop: '1px solid var(--hairline-soft)', marginTop: 16, paddingTop: 8 }}>
               <button className="btn block" style={{ border: 0, justifyContent: 'space-between', padding: 0 }} onClick={() => { setChanged(false); setView('password'); }}>
                 <span className="title">잠금 암호 바꾸기</span><span aria-hidden="true">›</span>
@@ -150,7 +150,7 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
             <div className="card">
               <p className="eyebrow">05 DELETE</p>
               <h3 className="h3">모두 지우기</h3>
-              <p className="desc body-sm">이 기기에 저장된 학생 자료를 모두 지워요. 지우기 전에 백업을 내려받아요</p>
+              <p className="desc body-sm">이 기기에 저장된 학생 자료를 모두 지워요{'\n'}지우기 전에 백업을 내려받아요</p>
               {delStep === 1 ? <>
                 <button className="btn block" style={{ marginTop: 16 }} disabled={!total} onClick={() => setDelStep(2)}>모두 지우기</button>
                 {!total && <p className="caption" style={{ marginTop: 8 }}>{deleted ? '모든 자료를 지웠어요' : '지울 자료가 없어요'}</p>}
@@ -159,7 +159,7 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
                 <div className="box strong stack">
                   <h4 className="h3">정말 지울까요?</h4>
                   <p className="body-sm">학생 {n.students}명 · 평가 {n.assessments}개 · 모의고사 {n.mocks}건 · 목표 전형 {n.targets}개 · 그 밖의 자료 {n.other}건이 지워져요</p>
-                  <p className="caption">지운 자료는 되살릴 수 없어요. 백업 파일이 있으면 그 파일로만 되살려요</p>
+                  <p className="caption">지운 자료는 되살릴 수 없어요{'\n'}백업 파일이 있으면 그 파일로만 되살려요</p>
                   {msg.del && <p className="alert" role="alert">{msg.del}</p>}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                     <button className="btn strong" onClick={removeAll}>✕ 지우기</button>
