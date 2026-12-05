@@ -69,5 +69,15 @@ export function dragBox([x, y, w, h]: Box, edges: string, dx: number, dy: number
 /** 출처 시험 이름 기본값: 파일 이름에서 확장자를 떼고 밑줄을 띄어쓰기로(확인 필요 6 기본값). */
 export const sourceFromFile = (name: string) => name.replace(/\.pdf$/i, '').replace(/_/g, ' ').trim();
 
+/**
+ * 단원 제안(확인 필요 2, 사용자 결정 2026-12-05): 같은 파일에서 바로 앞 문항(쪽·번호 순)에 붙은 단원.
+ * 문항 파일은 보통 단원 순서로 묶여 있어서 맞을 때가 많고, 스캔본에도 쓸 수 있다. 앞 문항이 없으면 null.
+ */
+export function suggestUnit(bank: BankItem[], b: BankItem): string | null {
+  const key = (x: BankItem) => (x.page ?? 0) * 1000 + x.no;
+  const before = bank.filter(x => x.file === b.file && x.id !== b.id && x.unit && key(x) <= key(b)).sort((p, q) => key(p) - key(q));
+  return before.at(-1)?.unit ?? null;
+}
+
 /** 검토 끝남으로 표시하려면 출처와 단원이 있어야 한다(결정: 출처·단원 필수). */
 export const canFinish = (b: BankItem) => !!b.source.trim() && !!b.unit.trim();

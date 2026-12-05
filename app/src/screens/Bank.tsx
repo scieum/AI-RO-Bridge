@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as PE } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as PE } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { canFinish, dragBox, findBoxes, mergeBoxes, sourceFromFile, splitBox, type Box } from '../domain/bank';
+import { canFinish, dragBox, findBoxes, mergeBoxes, sourceFromFile, splitBox, suggestUnit, type Box } from '../domain/bank';
 import type { BankItem } from '../domain/types';
 import { crop, forgetPages, openPdf, pageCanvas, pageText } from '../pdf';
 import { useData, useSession } from '../store/session';
@@ -265,7 +265,7 @@ export function Bank() {
               </div>
             )}
 
-            {!mobile && (item ? <Info key={item.id} b={item} units={units} standards={standards} saveErr={saveErr}
+            {!mobile && (item ? <Info key={item.id} b={item} units={units} suggest={suggestUnit(data.bank, item)} standards={standards} saveErr={saveErr}
               onPatch={p => void patch(item.id, p)} onFinish={() => void finish([item.id])}
               onNotItem={() => { void save(data.bank.filter(b => b.id !== item.id)); select(null); }}
               onNext={() => { const i = shown.findIndex(b => b.id === item.id); select(shown[i + 1] ?? shown[0] ?? null); }} />
@@ -289,8 +289,8 @@ export function Bank() {
 }
 
 /** 4-c 문항 정보(PC). 글자 칸은 칸을 떠날 때 저장한다. */
-function Info({ b, units, standards, saveErr, onPatch, onFinish, onNotItem, onNext }: {
-  b: BankItem; units: string[]; standards: { code?: string; name?: string }[]; saveErr: boolean;
+function Info({ b, units, suggest, standards, saveErr, onPatch, onFinish, onNotItem, onNext }: {
+  b: BankItem; units: string[]; suggest: string | null; standards: { code?: string; name?: string }[]; saveErr: boolean;
   onPatch: (p: Partial<BankItem>) => void; onFinish: () => void; onNotItem: () => void; onNext: () => void;
 }) {
   const [source, setSource] = useState(b.source), [no, setNo] = useState(String(b.no)), [answer, setAnswer] = useState(b.answer ?? '');
@@ -311,7 +311,14 @@ function Info({ b, units, standards, saveErr, onPatch, onFinish, onNotItem, onNe
           <option value="">단원을 골라요</option>{units.map(u => <option key={u}>{u}</option>)}
         </select></label>
       {!units.length ? <p className="caption muted">고를 단원이 없어요{'\n'}강원아이로 학생별 결과를 붙여넣으면 단원이 채워져요</p>
-        : !b.unit && <p className="caption">단원을 골라야 검토를 끝낼 수 있어요</p>}
+        : !b.unit && <>
+          {/* 제안은 누르기 전까지 값으로 들어가지 않는다(스펙 4-c). 지금 고를 수 있는 단원일 때만 */}
+          {suggest && units.includes(suggest) && <div className="row between">
+            <span className="row"><span className="tag muted">제안</span><span className="body-sm muted">{suggest}</span></span>
+            <button className="link" onClick={() => onPatch({ unit: suggest })}>이 제안 쓰기</button>
+          </div>}
+          <p className="caption">단원을 골라야 검토를 끝낼 수 있어요</p>
+        </>}
       <label className="field"><span className="label">성취기준</span>
         <select className="input" value={b.standard ?? ''} disabled={!standards.length} onChange={e => onPatch({ standard: e.target.value || null })}>
           <option value="">성취기준을 골라요</option>{standards.map(x => <option key={x.code} value={x.code}>{x.code} · {x.name ?? '이름 없음'}</option>)}
@@ -390,11 +397,17 @@ function PageView({ doc, file, page, items, sel, tool, onSelect, onBox, onSplit,
     if (tool === 'merge' && sel && b.id !== sel) return onMerge(sel, b.id);
     onSelect(b.id);
   };
+  const dim = 'dim' + useId().replace(/\W/g, ''); // url(#…) 안에서 ':'·'«' 같은 글자가 깨지지 않게
   const pct = ([x, y, w, h]: Box) => ({ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
   return (
     <div className="page-view">
       <div ref={host} />
       <div ref={layer} className="page-layer" onPointerDown={e => { if (tool === 'edit') { const [x, y] = at(e); start(e, null, '', [x, y, 0, 0]); } }} onPointerMove={move} onPointerUp={end}>
+        {/* 상자 밖(머리글·쪽 번호 등 문항 아닌 영역)은 흐린 덮개로 */}
+        <svg className="page-dim" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+          <mask id={dim}><rect width="1" height="1" fill="#fff" />{items.map(b => { const [x, y, w, h] = drag?.id === b.id ? drag.now : b.box!; return <rect key={b.id} x={x} y={y} width={w} height={h} fill="#000" />; })}</mask>
+          <rect width="1" height="1" mask={`url(#${dim})`} />
+        </svg>
         {items.map(b => {
           const box = drag?.id === b.id ? drag.now : b.box!;
           const on = b.id === sel;

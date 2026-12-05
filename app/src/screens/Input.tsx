@@ -10,6 +10,7 @@ import { addSample } from '../domain/sample';
 import type { Area, Assessment, Data } from '../domain/types';
 import { useData, useSession } from '../store/session';
 import { AiroTag, Confirm, MaskTag, useMask } from '../ui';
+import { XLSX_ERRORS, xlsxToText } from '../xlsx';
 
 /** 자료 넣기(F1·F5) — runs/2026-12-04-자료넣기/plan/02-spec.md, 승인 안2. 붙여넣기 → 검토 → 반영. */
 
@@ -35,6 +36,8 @@ export function Input() {
   const [edit, setEdit] = useState<Edit>(null), [merge, setMerge] = useState<Assessment | null>(null);
   const [error, setError] = useState(''), [done, setDone] = useState<Done | null>(null);
   const [view, setView] = useState<'paste' | 'review'>('paste');
+  const [how, setHow] = useState<'paste' | 'excel'>('paste'), [fileName, setFileName] = useState(''), [fileErr, setFileErr] = useState('');
+  const picker = useRef<HTMLInputElement>(null);
   const [confirmClear, setConfirmClear] = useState(false), [confirmDel, setConfirmDel] = useState<string | null>(null);
   const area = useRef<HTMLTextAreaElement>(null), top = useRef<HTMLDivElement>(null);
 
@@ -57,7 +60,17 @@ export function Input() {
     setInfo(i => ({ ...i, ...p.info }));
   };
   const fresh = () => { read(''); setInfo(BLANK); setExam(''); setView('paste'); };
-  const pick = (k: Kind) => { setKind(k); read(text, k); };
+  const pick = (k: Kind) => { setKind(k); if (k !== 'mock') setHow('paste'); read(text, k); };
+  // 엑셀은 모의고사 .xlsx만(F11). 읽은 표는 붙여넣기와 같은 검토 표로 보낸다.
+  const openXlsx = async (f: File | undefined) => {
+    if (!f) return;
+    setFileErr(''); setFileName(f.name);
+    try {
+      if (!/\.xlsx$/i.test(f.name)) throw new Error('type');
+      if (f.size > 10_000_000) throw new Error('big');
+      read(await xlsxToText(await f.arrayBuffer()));
+    } catch (e) { reset(); setFileErr(XLSX_ERRORS[(e as Error).message] ?? XLSX_ERRORS.open); }
+  };
   const setCell = (i: number, key: string, v: string) => setRows(rs => rs.map((r, j) => j === i ? { ...r, [key]: v } : r));
   const goTop = () => requestAnimationFrame(() => top.current?.scrollIntoView({ behavior: 'smooth' }));
 
@@ -139,10 +152,22 @@ export function Input() {
             <p className="row" style={{ marginTop: 8 }}>{meta.airo && <AiroTag />}{!meta.ready && <span className="tag">양식 확인 중</span>}</p>
             {!meta.ready && <p className="caption muted">양식 샘플을 확인하는 중이라 아직 이 자료를 읽지 못해요</p>}
             <div className="tabs" role="tablist" style={{ marginTop: 16 }}>
-              <button role="tab" aria-selected="true">붙여넣기</button>
-              <button role="tab" aria-selected="false" disabled>엑셀 파일<span className="caption">P1 예정</span></button>
+              <button role="tab" aria-selected={how === 'paste'} onClick={() => setHow('paste')}>붙여넣기</button>
+              <button role="tab" aria-selected={how === 'excel'} disabled={kind !== 'mock'} onClick={() => setHow('excel')}>엑셀 파일{kind !== 'mock' && <span className="caption">모의고사만</span>}</button>
               <button role="tab" aria-selected="false" disabled>캡처<span className="caption">P1 예정</span></button>
             </div>
+            {how === 'excel' ? <>
+              <ol className="body-sm steps-text">
+                <li>학급 성적표 .xlsx 파일을 골라요</li>
+                <li>첫 시트의 등급 표를 읽어 검토 표로 보내요</li>
+              </ol>
+              <input ref={picker} type="file" accept=".xlsx" hidden onChange={e => { void openXlsx(e.target.files?.[0]); e.target.value = ''; }} />
+              <button className="btn block" onClick={() => picker.current?.click()}>{fileName ? '다른 파일 고르기' : '파일 고르기'}</button>
+              {fileName && !fileErr && <p className="caption muted" style={{ marginTop: 8 }}>{fileName} · {text.split('\n').filter(l => l.trim()).length}줄</p>}
+              {fileErr && <div className="fail-band"><p className="body-sm" style={{ fontWeight: 600 }}><span className="title">!</span> {fileErr}</p></div>}
+              {failed && <div className="fail-band"><p className="body-sm" style={{ fontWeight: 600 }}><span className="title">!</span> 표를 찾지 못했어요{'\n'}첫 시트 첫 줄에 머리글(번호·이름·국어…)이 있는지 봐 주세요</p></div>}
+              <p className="caption muted" style={{ marginTop: 8 }}>파일은 이 기기 밖으로 나가지 않아요{'\n'}수식 없이 값만 든 파일을 읽어요</p>
+            </> : <>
             <ol className="body-sm steps-text">
               <li>{kind === 'mock' ? '학급 성적표에서 등급 표를 복사해요' : '강원아이로 화면에서 표를 머리글까지 함께 복사해요'}</li>
               <li>아래 칸에 붙여넣어요</li>
@@ -161,6 +186,7 @@ export function Input() {
             {text && (confirmClear
               ? <Confirm text="붙여넣은 글과 검토 표를 지울까요? 되돌릴 수 없어요" onYes={() => { fresh(); setConfirmClear(false); }} onNo={() => setConfirmClear(false)} />
               : <button className="link" style={{ paddingLeft: 0 }} onClick={() => setConfirmClear(true)}>붙여넣은 내용 지우기</button>)}
+            </>}
             {!text && !data.students.length && <div style={{ marginTop: 8 }}>
               <button className="link" style={{ paddingLeft: 0 }} onClick={() => s.replaceAll(addSample(data))}>샘플 데이터 넣기</button>
               <p className="caption muted">자료 관리의 샘플과 같아요{'\n'}연습용 가짜 학생 자료예요</p>

@@ -6,7 +6,9 @@ import { latestMock, targetRows, type TargetRow as Row } from '../domain/student
 import { weakUnits, type WeakUnit } from '../domain/signals';
 import { type BankItem, type Mock, type Prescription, type Student } from '../domain/types';
 import { useData, useSession, useSetting } from '../store/session';
-import { AiroTag, Chip, MaskTag, Name, Unchecked } from '../ui';
+import { maskName } from '../domain/backup';
+import { cardHwpx, type CardDoc } from '../hwpx';
+import { AiroTag, Chip, MaskTag, Name, Unchecked, useMask } from '../ui';
 
 /** 상담카드(F6) — runs/2026-12-04-상담카드/plan/02-spec.md, 승인 안2(서식표형 처방전). A4 안에는 강조색을 쓰지 않는다. */
 
@@ -74,6 +76,25 @@ function RxCard({ v, paper }: { v: View; paper: Paper }) {
   );
 }
 
+/** 상담카드를 HWPX 서식표 글자로(F12). 화면의 처방전과 같은 항목·같은 순서, 이름은 이름 가리기 설정을 따른다. */
+function cardDoc(v: View, name: string): CardDoc {
+  const m = v.mock;
+  return {
+    title: '상담 카드',
+    rows: [
+      ['상담일', [today()]],
+      ['학생', [`${name} ${v.student.id}`]],
+      ['취약 단원', v.weak.length ? v.weak.slice(0, 3).map((w, i) => `${String(i + 1).padStart(2, '0')} ${w.unit} ${w.rate}%`) : ['강원아이로 평가 결과 없음']],
+      ['모의고사', m ? [(['국어', '수학', '영어', '한국사', '탐구1', '탐구2'] as const).map(k => `${k} ${m.grades[k] ?? '-'}`).join(' · '), m.exam] : ['등급표 없음']],
+      ['수능최저 차이', v.rows.length ? v.rows.slice(0, 2).map(r => `${r.target.university} · ${r.target.unit} — ${SYMBOL[r.judged.verdict]} ${r.judged.verdict}${r.gap ? ` · 모자란 등급 ${r.gap.short}` : ''}`) : ['목표 전형 기준 없음 — 자료 부족']],
+      ['처방 단원', v.units.map(u => `${u} · 학습지 ${v.items.filter(i => i.unit === u).length}문항`)],
+      ['메모', v.memo.split('\n').filter(l => l.trim())],
+      ['다음 상담', [v.nextDate]],
+    ],
+    foot: '수능최저 기준은 교사 입력·미검수예요 · 교내 상담용으로만 써요',
+  };
+}
+
 function Sheet({ v }: { v: View }) {
   return (
     <div className="paper">
@@ -116,6 +137,7 @@ export function Counsel() {
   const [memo, setMemo] = useState(last?.memo ?? ''), [nextDate, setNextDate] = useState(last?.nextDate ?? '');
   const [saved, setSaved] = useState<string | null>(null);
   const [printing, setPrinting] = useState<null | 'card' | 'sheet' | 'both'>(null);
+  const [mask] = useMask(), [hwpxErr, setHwpxErr] = useState(false);
 
   useEffect(() => {
     if (!printing) return;
@@ -157,6 +179,16 @@ export function Counsel() {
     const rx: Prescription = { id: last?.date === today() ? last.id : `rx-${Date.now()}`, studentId: sid, units, preRates: rates, memo, date: today(), nextDate: nextDate || null, itemIds: items.map(i => i.id), recheckAssessmentId: null };
     try { await s.save('prescriptions', [...data.prescriptions.filter(p => p.id !== rx.id), rx]); setSaved(`${today()} 저장됨`); }
     catch { setSaved('이 기기에 저장하지 못했어요\n다시 눌러 주세요'); }
+  };
+  const exportHwpx = async () => {
+    setHwpxErr(false);
+    try {
+      const bytes = await cardHwpx(cardDoc(v, mask ? maskName(student.name) : student.name));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/hwp+zip' }));
+      a.download = `상담카드_${student.id}_${today()}.hwpx`; // 파일 이름에는 학생 이름을 넣지 않는다
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch { setHwpxErr(true); }
   };
   const printBtns = (cls = '') => <>
     <button className={`btn ${cls}`} disabled={tab === 'sheet' && sheetEmpty} onClick={() => setPrinting(tab)}>인쇄</button>
@@ -208,8 +240,8 @@ export function Counsel() {
               ))}
             </div>
             <p className="caption muted">{tab === 'sheet' ? '학습지는 흰색으로 고정돼요' : '흑백 프린터에서는 옅은 회색 바탕으로 나와요'}</p>
-            <button className="btn block" disabled>HWPX로 내보내기</button>
-            <p className="caption muted">P1 예정</p>
+            <button className="btn block" onClick={() => void exportHwpx()}>HWPX로 내보내기</button>
+            <p className="caption muted">{hwpxErr ? '파일을 만들지 못했어요\n다시 눌러 주세요' : '상담카드를 한글 문서(함초롬돋움 서식표)로 받아요'}</p>
             <p className="caption muted">교내 수업용으로만 인쇄해요{'\n'}문항마다 출처가 함께 나가요</p>
           </div>
 

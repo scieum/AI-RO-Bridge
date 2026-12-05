@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dragBox, findBoxes, mergeBoxes, sourceFromFile, splitBox, type TextPiece } from './bank';
+import { dragBox, findBoxes, mergeBoxes, sourceFromFile, splitBox, suggestUnit, type TextPiece } from './bank';
+import type { BankItem } from './types';
 
 const t = (str: string, x: number, y: number, w = 0.3): TextPiece => ({ str, x, y, w, h: 0.015 });
 
@@ -34,6 +35,12 @@ describe('상자 고치기', () => {
     expect(mergeBoxes([0, 0.1, 0.5, 0.2], [0, 0.3, 0.5, 0.2])).toEqual([0, 0.1, 0.5, expect.closeTo(0.4)]);
     const d = dragBox([0.1, 0.1, 0.4, 0.4], 'rb', 0.1, -0.5);
     expect(d[2]).toBeCloseTo(0.5); expect(d[3]).toBeCloseTo(0.02);                 // 뒤집히지 않고 최소 높이에서 멈춘다
+  });
+  it('단원 제안은 같은 파일의 바로 앞 문항 단원', () => {
+    const q = (id: string, page: number, no: number, unit = '', file = 'a.pdf'): BankItem => ({ id, unit, standard: null, status: '검토 필요', source: 's', no, file, page });
+    const bank = [q('1', 1, 1, '수열'), q('2', 1, 2, '함수의 극한'), q('3', 2, 3), q('x', 1, 9, '미분', 'b.pdf')];
+    expect(suggestUnit(bank, bank[2])).toBe('함수의 극한');
+    expect(suggestUnit(bank, bank[0])).toBeNull();
   });
   it('파일 이름에서 출처', () => expect(sourceFromFile('3학년_문제모음_예시.PDF')).toBe('3학년 문제모음 예시'));
 });
