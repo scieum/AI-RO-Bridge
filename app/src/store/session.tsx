@@ -28,7 +28,7 @@ const Ctx = createContext<Session | null>(null);
 export const useSession = () => useContext(Ctx)!;
 export const useData = () => useContext(Ctx)!.data;
 
-export function SessionProvider({ children }: { children: ReactNode }) {
+export function SessionProvider({ children, active = true }: { children: ReactNode; active?: boolean }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [data, setData] = useState<Data>(emptyData);
   const key = useRef<CryptoKey | null>(null), dataRef = useRef(data);
@@ -38,7 +38,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const s = await vault.lockState();
     setPhase(s.kind === 'locked' ? { kind: 'locked', waitUntil: s.waitUntil } : s);
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  const started = useRef(false);
+  useEffect(() => {
+    if (active && !started.current) {
+      started.current = true;
+      void load();
+    }
+  }, [active, load]);
 
   const open = (k: CryptoKey, d: Data) => { key.current = k; setData(d); setPhase({ kind: 'open' }); };
   const lock = useCallback((relocked: boolean) => {

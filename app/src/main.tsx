@@ -1,6 +1,7 @@
-import { StrictMode, useState } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HashRouter, Route, Routes } from 'react-router-dom';
+import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { About } from './screens/About';
 import './styles.css';
 import { SessionProvider, useSession } from './store/session';
 import { TopBar } from './ui';
@@ -26,7 +27,6 @@ function App() {
     <div>
       <TopBar onData={open} />
       <Routes>
-        <Route path="/" element={<Home onData={open} />} />
         <Route path="/home" element={<Home onData={open} />} />
         <Route path="/counsel/:sid?" element={<Counsel />} />
         <Route path="/input" element={<Input />} />
@@ -43,6 +43,16 @@ function App() {
   );
 }
 
+function Site() {
+  const { pathname } = useLocation();
+  const introduction = ['/', '/about', '/about/'].includes(pathname);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.title = introduction ? 'AI-RO 브릿지 | 서비스 소개' : 'AI-RO 브릿지';
+  }, [pathname, introduction]);
+  return <SessionProvider active={!introduction}>{introduction ? <About /> : <App />}</SessionProvider>;
+}
+
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><SessionProvider><HashRouter><App /></HashRouter></SessionProvider></StrictMode>,
+  <StrictMode><HashRouter><Site /></HashRouter></StrictMode>,
 );
