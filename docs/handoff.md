@@ -1,7 +1,7 @@
 # AI-RO 브릿지 개발 핸드오프 · 2026-12-06
 
 배포 기준은 `main`의 [d220ae1](https://github.com/scieum/AI-RO-Bridge/commit/d220ae1)이다. 이 커밋의 [Vercel 배포 성공](https://vercel.com/hayeonkeems-projects/ai-ro-bridge/HnGNxxgqa1wqW3BExs79juxT3tQK)을 확인했다.
-그 뒤 2026-12-06에 `main`으로 푸시한 커밋(아래 '2026-12-06 추가 작업')은 Vercel 배포 결과를 따로 확인하지 않았다.
+그 뒤 2026-12-06에 `main`으로 푸시한 커밋(아래 '2026-12-06 추가 작업')도 Vercel 운영 배포가 모두 READY인 것을 확인했다(마지막 [245ca8b](https://vercel.com/hayeonkeems-projects/ai-ro-bridge/HHWRJpKtrD18pyPQqdUUL3HoRNa5)). https://ai-ro-bridge.vercel.app 의 앱 코드에 새 변경이 들어 있는 것까지 확인했고, 화면을 눌러 보지는 않았다.
 
 ## 다음 세션에서 먼저 볼 것
 
@@ -19,7 +19,7 @@
 | 샘플 체험 | 새 체험은 실제 저장소와 분리한 메모리에서 실행한다. 상단 ‘실제 데이터로 돌아가기’로 종료하며 체험 중 변경은 임시다. 이전 버전에서 샘플을 실제 자료에 더한 기기는 별도 안내와 정리 동작을 쓴다. v0.2처럼 샘플 표시 없이 저장된 샘플도 ID·이름으로 찾아 정리한다(`markLegacySample`). 교사 기록이 참조하는 학생·평가·문항은 보존한다. 관련 코드는 `store/session.tsx`와 `domain/sample.ts`에 있다. |
 | 기기 잠금 | 새 기기는 암호 없이 시작한다. 자료 관리의 ‘암호 설정하고 잠그기’에서 수동으로 잠그며 15분 자동 잠금은 해제했다. 기존 암호화 자료는 기존 암호로 연다. ‘다시 잠그기 전까지 이 기기에서 열린 상태 유지’를 선택하면 새로고침 후에도 열린다. 기기 키·암호 전환과 저장은 `app/src/store/vault.ts`에서 처리한다. |
 
-### 2026-12-06 추가 작업 (main 푸시, 배포 미확인)
+### 2026-12-06 추가 작업 (main 푸시, 배포 확인함)
 
 | 영역 | 이어받을 때 알아둘 동작 |
 |---|---|
