@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { judgeMinimum, minimumGap } from './minimum';
 import { firstLook, weakUnits } from './signals';
-import { maskName, parseBackup, toBackup } from './backup';
+import { backupAge, maskName, parseBackup, toBackup } from './backup';
 import { emptyData, type Assessment, type Criterion } from './types';
 
 const all: Criterion = { areas: ['국어', '수학', '영어', '탐구'], count: 2, sum: 5, required: null, history_max: null, tamgu: 'best' };
@@ -66,6 +66,13 @@ describe('백업·이름 가리기', () => {
     expect(parseBackup('not json')).toEqual({ ok: false, error: 'format' });
     expect(parseBackup(JSON.stringify({ format: 'x', version: 1, stores: {} }))).toEqual({ ok: false, error: 'format' });
     expect(parseBackup(JSON.stringify({ format: 'airo-bridge-backup', version: 99, stores: {} }))).toEqual({ ok: false, error: 'version' });
+  });
+  it('마지막 백업이 없거나 7일이 지나면 알린다', () => {
+    const now = new Date(2026, 11, 6, 15);
+    expect(backupAge(null, now).stale).toBe(true);
+    expect(backupAge('2026-12-06', now)).toEqual({ text: '마지막 백업 2026-12-06 · 오늘', stale: false });
+    expect(backupAge('2026-12-01', now)).toEqual({ text: '마지막 백업 2026-12-01 · 5일 전', stale: false });
+    expect(backupAge('2026-11-29', now).stale).toBe(true);
   });
   it('김*찬 형식', () => {
     expect(maskName('김민찬')).toBe('김*찬');

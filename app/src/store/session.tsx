@@ -58,6 +58,9 @@ export function SessionProvider({ children, active = true }: { children: ReactNo
     }
   }, [active, load]);
 
+  // 브라우저가 저장 공간이 모자랄 때 이 사이트 자료를 지우지 않도록 요청한다. 거절돼도 앱은 그대로 동작한다.
+  useEffect(() => { if (phase.kind === 'open') void navigator.storage?.persist?.().catch(() => false); }, [phase.kind]);
+
   const open = (k: CryptoKey, d: Data) => { key.current = k; setData(d); setPhase({ kind: 'open' }); };
   const lock = useCallback((relocked: boolean) => {
     key.current = null; setDemo(null); setData(emptyData());
@@ -104,7 +107,7 @@ export function SessionProvider({ children, active = true }: { children: ReactNo
 }
 
 /** 학생 자료가 아닌 이 기기 브라우저의 화면 설정(저장소 밖). */
-export function useSetting<T>(name: 'mask' | 'lastClass' | 'paper', initial: T): [T, (v: T) => void] {
+export function useSetting<T>(name: 'mask' | 'lastClass' | 'paper' | 'lastBackup', initial: T): [T, (v: T) => void] {
   const { preview } = useSession();
   const k = preview && name === 'lastClass' ? 'airo-bridge:demo-class' : `airo-bridge:${name}`;
   const [v, setV] = useState<T>(() => { try { const s = localStorage.getItem(k); return s === null ? initial : JSON.parse(s); } catch { return initial; } });

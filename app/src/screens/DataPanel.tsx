@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { backupFileName, maskName, parseBackup, toBackup } from '../domain/backup';
+import { backupAge, backupFileName, maskName, parseBackup, toBackup } from '../domain/backup';
 import { hasSample, removeSample } from '../domain/sample';
 import { emptyData, type Data } from '../domain/types';
-import { useSession } from '../store/session';
+import { useSession, useSetting } from '../store/session';
 import { useNavigate } from 'react-router-dom';
 import { Confirm, useMask } from '../ui';
 import { ChangePassword } from './Lock';
@@ -19,6 +19,7 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
   const s = useSession(), data = s.data, n = counts(data);
   const total = n.students + n.assessments + n.mocks + n.targets + n.other;
   const [mask, setMask] = useMask();
+  const [lastBackup, setLastBackup] = useSetting<string | null>('lastBackup', null), age = backupAge(lastBackup);
   const [view, setView] = useState<'list' | 'password'>('list');
   const [changed, setChanged] = useState(false);
   const [msg, setMsg] = useState<Partial<Record<'down' | 'up' | 'sample' | 'del', string>>>({});
@@ -35,6 +36,7 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
       const url = URL.createObjectURL(new Blob([toBackup(data)], { type: 'application/json' }));
       const a = document.createElement('a'); a.href = url; a.download = backupFileName(); a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setLastBackup(new Date().toLocaleDateString('sv-SE'));
       setMsg(m => ({ ...m, down: undefined }));
     } catch { setMsg(m => ({ ...m, down: '! 내려받지 못했어요\n다시 눌러 주세요' })); }
   };
@@ -99,6 +101,8 @@ export function DataPanel({ onClose }: { onClose: () => void }) {
             <p className="eyebrow">02 BACKUP</p>
             <h3 className="h3">백업</h3>
             <p className="desc body-sm">이 기기 자료를 .json 파일 하나로 내려받고, 그 파일로 되살려요</p>
+            {total > 0 && <p className={`caption ${age.stale ? 'alert' : 'muted'}`} style={{ marginTop: 8 }}>{age.stale ? `! ${age.text}
+브라우저 자료가 지워지면 백업 파일로만 되살려요` : age.text}</p>}
             <div className="row" style={{ marginTop: 16, flexWrap: 'nowrap', alignItems: 'stretch' }}>
               <button className="btn primary" style={{ flex: '0 0 auto' }} disabled={!total} onClick={download}>백업 내려받기</button>
               <div className="warn grow"><p className="label">! 학생 정보가 들어 있어요</p><p className="caption">학교 지침에 맞는 곳에만 보관해요</p></div>

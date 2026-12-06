@@ -8,6 +8,15 @@ export const toBackup = (data: Data, now = new Date()) =>
 
 export const backupFileName = (now = new Date()) => `${BACKUP_FORMAT}-${now.toLocaleDateString('sv-SE')}.json`;
 
+/** 백업한 지 이만큼 지나면 자료 관리에서 다시 내려받으라고 알린다. */
+export const BACKUP_STALE_DAYS = 7;
+/** 마지막 백업 날짜(YYYY-MM-DD, 이 기기 날짜)로 안내 문구와 경고 여부를 만든다. */
+export function backupAge(last: string | null, now = new Date()): { text: string; stale: boolean } {
+  if (!last) return { text: '아직 이 기기에서 백업을 내려받지 않았어요', stale: true };
+  const days = Math.max(0, Math.round((Date.parse(now.toLocaleDateString('sv-SE')) - Date.parse(last)) / 86_400_000));
+  return { text: `마지막 백업 ${last} · ${days ? `${days}일 전` : '오늘'}`, stale: days >= BACKUP_STALE_DAYS };
+}
+
 export type Parsed = { ok: true; data: Data } | { ok: false; error: 'format' | 'version' };
 export function parseBackup(text: string): Parsed {
   let raw: unknown;
