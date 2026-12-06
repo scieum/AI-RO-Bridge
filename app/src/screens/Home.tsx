@@ -104,8 +104,8 @@ function ClassCharts({ rows, flagged, avg }: { rows: AssessmentRow[]; flagged: n
   const absent = rows.filter(r => isAbsent(r)).length, taken = rows.length - absent;
   const parts = [
     { label: '신호 없음', n: taken - flagged, color: '#215d9b' },
-    { label: '신호 있음', n: flagged, color: '#c4566f' },
-    { label: '미응시', n: absent, color: '#8c8c8c' },
+    { label: '신호 있음', n: flagged, color: '#f8dce5' },
+    { label: '미응시', n: absent, color: '#adadad' },
   ];
   const R = 52, C = 2 * Math.PI * R, total = rows.length || 1;
   let at = 0;
