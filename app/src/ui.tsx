@@ -33,10 +33,10 @@ const workspaces = [
   { title: '학급 진단', to: '/home', routes: ['home', 'diagnosis', 'standards'] },
   { title: '학생 상담', to: '/students', routes: ['students', 'student', 'counsel', 'minimum', 'criteria'] },
   { title: '문항 은행', to: '/bank', routes: ['bank'] },
-  { title: '자료 관리', to: '/input', routes: ['input'] },
+  { title: '자료 넣기', to: '/input', routes: ['input'] },
 ];
 
-export function TopBar() {
+export function TopBar({ onData }: { onData: () => void }) {
   const session = useSession(), nav = useNavigate();
   const [leaving, setLeaving] = useState(false), [error, setError] = useState('');
   const legacy = !session.preview && hasSample(session.data);
@@ -51,7 +51,8 @@ export function TopBar() {
   };
   const route = useLocation().pathname.split('/')[1];
   return <header className="topbar">
-    <div className="wrap"><Link className="home brand-home" aria-label="AI-RO 브릿지 홈" to="/home">AI-RO 브릿지<Logo /></Link></div>
+    <div className="wrap"><Link className="home brand-home" aria-label="AI-RO 브릿지 홈" to="/home">AI-RO 브릿지<Logo /></Link>
+      {!session.preview && <button className="btn end" onClick={onData}>자료 관리</button>}</div>
     <nav className="work-nav" aria-label="업무 메뉴"><div className="wrap">{workspaces.map(w =>
       <Link key={w.to} to={w.to} aria-current={w.routes.includes(route) ? 'page' : undefined}>{w.title}</Link>
     )}</div></nav>

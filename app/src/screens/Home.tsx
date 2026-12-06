@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { classStats, latestRound, signalsOf } from '../domain/signals';
+import { classStats, isAbsent, latestRound, LOW_RATE, signalsOf } from '../domain/signals';
 import { assessmentClasses, assessmentsForClass } from '../domain/unitDiagnosis';
-import { byStudentId, classOf } from '../domain/types';
+import { byStudentId, classOf, type AssessmentRow } from '../domain/types';
 import { useData, useSetting } from '../store/session';
 import { MaskTag, Section, useMask } from '../ui';
 import { maskName } from '../domain/backup';
@@ -78,6 +78,7 @@ export function Home({ onData }: { onData: () => void }) {
             <div className="home-foot"><small>{flagged.length > 4 ? '학번순 4명 표시 · 전체 ' + flagged.length + '명' : '선택한 평가의 최근 차수 기준'}</small>
               {assessment && <button className="link blue" onClick={() => nav('/standards' + q('&assessment=' + encodeURIComponent(assessment.id)))}>단원·난이도 진단 ›</button>}</div>
           </section>
+          {current && <ClassCharts rows={current.rows} flagged={flagged.filter(f => !f.reasons.includes('미응시')).length} avg={stats?.avgRate} />}
         </div>
         {rx.some(p => !p.recheckAssessmentId) && <Section>
           <div className="row between" style={{ gap: 24 }}>
@@ -86,10 +87,54 @@ export function Home({ onData }: { onData: () => void }) {
               <p className="desc body-sm">{rx.length ? '처방한 단원은 다음 강원아이로 평가 결과를 넣으면 진단에서 다시 봐요' : '상담에서 처방을 남기면 여기서 다음 평가와 이어져요'}</p>
             </div>
             <p className="row" style={{ alignItems: 'baseline' }}><span className="h3">{rx.filter(p => !p.recheckAssessmentId).length}건</span><span className="body-sm">재진단 전 처방</span></p>
-            <button className="btn" style={{ width: 200 }} onClick={() => nav('/input')}>다음 평가 결과 넣기</button>
+            <button className="btn" style={{ width: 200 }} onClick={() => nav('/input')}>다음 평가 결과 넣기 →</button>
           </div>
         </Section>}
       </>}
     </main>
   );
+}
+
+/** 학급 한눈에: 사람 수만 센다(N1). 색만으로 뜻을 전하지 않게 범례·막대 위에 수를 함께 쓴다. */
+function ClassCharts({ rows, flagged, avg }: { rows: AssessmentRow[]; flagged: number; avg?: number }) {
+  const absent = rows.filter(r => isAbsent(r)).length, taken = rows.length - absent;
+  const parts = [
+    { label: '신호 없음', n: taken - flagged, color: '#215d9b' },
+    { label: '신호 있음', n: flagged, color: '#c4566f' },
+    { label: '미응시', n: absent, color: '#8c8c8c' },
+  ];
+  const R = 52, C = 2 * Math.PI * R, total = rows.length || 1;
+  let at = 0;
+  const bands = [0, 20, 40, 60, 80].map(lo => ({ lo, hi: lo === 80 ? 100 : lo + 19,
+    n: rows.filter(r => !isAbsent(r) && r.rate != null && r.rate >= lo && (lo === 80 ? r.rate <= 100 : r.rate < lo + 20)).length }));
+  const max = Math.max(1, ...bands.map(b => b.n));
+  return <section className="home-charts" aria-label="학급 한눈에">
+    <h2>학급 한눈에</h2>
+    <div className="chart-block">
+      <h3>응시·신호 <small>결과 있는 학생 {rows.length}명</small></h3>
+      <div className="donut-row">
+        <svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label={parts.map(p => `${p.label} ${p.n}명`).join(', ')}>
+          <circle cx="70" cy="70" r={R} fill="none" stroke="var(--hairline-soft)" strokeWidth="18" />
+          {parts.map(p => { const len = p.n / total * C, gap = p.n && p.n < total ? 2 : 0;
+            const el = p.n ? <circle key={p.label} cx="70" cy="70" r={R} fill="none" stroke={p.color} strokeWidth="18"
+              strokeDasharray={`${Math.max(0, len - gap)} ${C}`} strokeDashoffset={-at} transform="rotate(-90 70 70)"><title>{`${p.label} ${p.n}명`}</title></circle> : null;
+            at += len; return el; })}
+          <text x="70" y="68" textAnchor="middle" className="donut-num">{taken}</text>
+          <text x="70" y="88" textAnchor="middle" className="donut-cap">응시</text>
+        </svg>
+        <ul className="chart-legend">{parts.map(p => <li key={p.label}><i style={{ background: p.color }} />{p.label}<b>{p.n}명</b></li>)}</ul>
+      </div>
+    </div>
+    <div className="chart-block">
+      <h3>정답률 분포 <small>{avg != null && !Number.isNaN(avg) ? `평균 ${Math.round(avg)}%` : ''}</small></h3>
+      <div className="bars" role="img" aria-label={bands.map(b => `${b.lo}~${b.hi}% ${b.n}명`).join(', ')}>
+        {bands.map(b => <div key={b.lo} className="bar-col" title={`${b.lo}~${b.hi}% · ${b.n}명`}>
+          <span className="bar-n">{b.n}</span>
+          <span className="bar" data-low={b.lo < LOW_RATE || undefined} style={{ height: `${b.n / max * 100}%` }} />
+          <span className="bar-x">{b.lo}%~</span>
+        </div>)}
+      </div>
+      <p className="chart-note"><i className="low" />{LOW_RATE}% 미만 구간 · 막대 위 숫자는 학생 수</p>
+    </div>
+  </section>;
 }

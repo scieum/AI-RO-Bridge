@@ -27,7 +27,7 @@ function App() {
   const open = () => setPanel(true);
   return (
     <div>
-      <TopBar />
+      <TopBar onData={open} />
       <Routes key={preview ? 'demo' : 'real'}>
         <Route path="/home" element={<Home onData={open} />} />
         <Route path="/counsel/:sid?" element={<Counsel />} />
