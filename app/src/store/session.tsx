@@ -28,7 +28,8 @@ interface Session {
   checkPassword(password: string): Promise<void>;
   changePassword(oldPassword: string, newPassword: string): Promise<void>;
 }
-const Ctx = createContext<Session | null>(null);
+/** 테스트에서 자료를 직접 넣어 화면을 그릴 때만 바깥에서 쓴다. */
+export const Ctx = createContext<Session | null>(null);
 export const useSession = () => useContext(Ctx)!;
 export const useData = () => useContext(Ctx)!.data;
 
