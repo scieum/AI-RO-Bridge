@@ -109,10 +109,32 @@ export function addSample(data: Data, now = new Date()): Data {
   return out;
 }
 
-export const hasSample = (data: Data) => SAMPLE_STORES.some(k => data[k].some(r => r.sample));
+/**
+ * v0.2 샘플은 sample 표시 없이 저장됐다(ID 's-수열'·'sample-rx-1' 등, 반 3-1 고정).
+ * 이 기기에 남은 그 샘플도 지울 수 있게 표시를 붙인다. 학생·모의고사는 v0.2 샘플 평가가 있을 때만 이름까지 맞으면 붙인다.
+ */
+const LEGACY_ASSESSMENTS = new Set(['s-수열', 's-극한', 's-지수', 's-독서', 's-지수-재평가']);
+export function markLegacySample(data: Data): Data {
+  const legacy = (a: Data['assessments'][number]) => LEGACY_ASSESSMENTS.has(a.id) && a.name.endsWith('(샘플)');
+  if (!data.assessments.some(a => !a.sample && legacy(a))) return data;
+  const s = sampleData(new Date(), '3-1');
+  const names = new Map(s.students.map(x => [x.id, x.name]));
+  const students = new Set(data.students.filter(x => names.get(x.id) === x.name).map(x => x.id));
+  const mocks = new Set(s.mocks.map(m => m.id));
+  const mark = <T extends { sample?: true }>(rows: T[], is: (r: T) => boolean) => rows.map(r => !r.sample && is(r) ? { ...r, sample: true as const } : r);
+  return { ...data,
+    assessments: mark(data.assessments, legacy),
+    students: mark(data.students, x => students.has(x.id)),
+    mocks: mark(data.mocks, m => students.has(m.studentId) && mocks.has(m.id)),
+    targets: mark(data.targets, t => /^sample-\d+-\d+$/.test(t.id)),
+    prescriptions: mark(data.prescriptions, p => p.id === 'sample-rx-1' || p.id === 'sample-rx-2'),
+  };
+}
 
-export function removeSample(data: Data): Data {
-  const out = { ...data };
+export const hasSample = (data: Data) => { const d = markLegacySample(data); return SAMPLE_STORES.some(k => d[k].some(r => r.sample)); };
+
+export function removeSample(input: Data): Data {
+  const data = markLegacySample(input), out = { ...data };
   for (const k of SAMPLE_STORES) out[k] = data[k].filter(row => !row.sample) as never;
   // Keep linked records that a teacher used in a separate assessment or prescription.
   const keepStudents = new Set([...out.mocks, ...out.targets, ...out.prescriptions].map(r => r.studentId));
