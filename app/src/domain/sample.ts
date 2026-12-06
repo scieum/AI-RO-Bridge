@@ -1,7 +1,7 @@
 import { classOf, type Assessment, type BankItem, type Criterion, type Data, type Mock, type MockGrades, type Prescription, type SavedCriterion, type Student, type Target } from './types';
 import { assessmentClasses } from './unitDiagnosis';
 
-/** 샘플 학급 3-1. 샘플 학생은 실제 학생이 아니다. 대학 이름도 지어낸 이름이다. */
+/** 샘플 학급 3-1. 샘플 학생은 실제 학생이 아니다. 목표 대학·기준은 U:NAVI 참고자료의 실제 2028학년도 수시 기준이다. */
 const NAMES = ['김민찬', '이서연', '박도윤', '최하은', '정시우', '강지아', '조예준', '윤수아', '장하준', '임서윤', '한지호', '오채원'];
 // [수열, 함수의 극한, 지수함수, 독서] 정답률(null = 미응시), 풀이시간(초)
 const RATES: (number | null)[][] = [
@@ -16,12 +16,22 @@ const GRADES = [[3, 4, 2, 2, 4, 5], [4, 5, 3, 3, 5, 5], [1, 2, 1, 1, 2, 3], [3, 
 
 const crit = (count: number, sum: number, required: Criterion['required'] = null, history_max: number | null = null): Criterion =>
   ({ areas: ['국어', '수학', '영어', '탐구'], count, sum, required, history_max, tamgu: 'best' });
-const TARGETS: [number, string, string, Criterion][] = [
-  [1, '한빛대', '수학교육과 · 학생부교과', crit(3, 9, '수학')], [1, '푸른숲대', '경영학과 · 학생부종합', crit(2, 6)],
-  [2, '한빛대', '간호학과 · 학생부교과', crit(3, 10, null, 4)], [4, '새솔대', '컴퓨터공학과 · 학생부교과', crit(2, 7, '수학')],
-  [5, '바다별대', '사회복지학과 · 학생부교과', crit(2, 8)], [6, '한빛대', '영어교육과 · 학생부교과', crit(3, 8)],
-  [7, '새솔대', '기계공학과 · 학생부교과', crit(2, 7)], [10, '푸른숲대', '행정학과 · 학생부교과', crit(2, 6)],
-  [11, '바다별대', '화학과 · 학생부교과', crit(2, 8, '수학')],
+// U:NAVI 수능최저 참고자료(public/data/minimum-references, 2028학년도 수시)에 있는 실제 대학·모집단위·기준.
+// [학생 번호, 대학, 모집단위, 전형, 기준, 패키지 ID, 규칙 ID, 근거 URL, 쪽, 확인일]
+type Ref = [number, string, string, string, Criterion, string, string, string, number[], string];
+const HANYANG = 'https://go.hanyang.ac.kr/file/download.do?menu=boardfile&file_no=3471';
+const SSU = 'https://admission.ssu.ac.kr/upload/2028_plan.pdf';
+const KOREATECH = 'https://www.adiga.kr/cmm/com/file/fileDown.do?fileId=00000000000000252285&fileSn=1';
+const TARGETS: Ref[] = [
+  [1, '한양대학교', '수학교육과', '학업형', crit(3, 7, '수학'), 'plan-0000203', 'plan-0000203:minimum_rules:90', HANYANG, [14], '2026-11-23'],
+  [1, '숭실대학교', '경영학부', '교과우수자전형', crit(2, 6), 'plan-0000143', 'plan-0000143:minimum_rules:5', SSU, [19], '2026-11-22'],
+  [2, '숭실대학교', '사회복지학부', '교과우수자전형', crit(2, 6), 'plan-0000143', 'plan-0000143:minimum_rules:5', SSU, [19], '2026-11-22'],
+  [4, '한국기술교육대학교', '컴퓨터공학전공', '일반전형', crit(2, 8, '수학'), 'plan-0000189', 'plan-0000189:minimum_rules:8', KOREATECH, [10], '2026-11-20'],
+  [5, '세종대학교', '경영학부', '지역균형 전형', crit(2, 5), 'plan-0000138', 'plan-0000138:minimum_rules:0', 'https://ipsi.sejong.ac.kr/ipsi/assistant/notice.do?mode=download&articleNo=2641&attachNo=2650', [11], '2026-11-22'],
+  [6, '한양대학교', '영어교육과', '학업형', crit(3, 7), 'plan-0000203', 'plan-0000203:minimum_rules:89', HANYANG, [14], '2026-11-23'],
+  [7, '광운대학교', '자율전공학부(인문)', '지역균형전형', crit(2, 6), 'plan-0000074', 'plan-0000074:minimum_rules:4', 'https://iphak.jcoresystem.kr/upload_data/mojib/20261010113554_52.pdf', [16], '2026-11-22'],
+  [10, '한양대학교', '행정학과', '학업형', crit(3, 7), 'plan-0000203', 'plan-0000203:minimum_rules:82', HANYANG, [14], '2026-11-23'],
+  [11, '한국기술교육대학교', '화학생명공학전공', '일반전형', crit(2, 8, '수학'), 'plan-0000189', 'plan-0000189:minimum_rules:8', KOREATECH, [10], '2026-11-20'],
 ];
 
 const KEYS = ['국어', '수학', '영어', '한국사', '탐구1', '탐구2'] as const;
@@ -69,9 +79,10 @@ export function sampleData(now = new Date(), cls = '3-1'): Pick<Data, typeof SAM
   });
   const updatedAt = now.toISOString();
   const rank = new Map<number, number>();
-  const targets: Target[] = TARGETS.map(([n, university, unit, criterion]) => {
+  const label = (unit: string, program: string) => `${unit} · ${program}(수시)`;
+  const targets: Target[] = TARGETS.map(([n, university, unit, program, criterion]) => {
     rank.set(n, (rank.get(n) ?? 0) + 1);
-    return { id: `demo-${cls}-target-${n}-${rank.get(n)}`, studentId: students[n - 1].id, rank: rank.get(n)!, university, unit, criterion, updatedAt };
+    return { id: `demo-${cls}-target-${n}-${rank.get(n)}`, studentId: students[n - 1].id, rank: rank.get(n)!, university, unit: label(unit, program), criterion, updatedAt };
   });
   const prescriptions: Prescription[] = [
     { id: `demo-${cls}-rx-1`, studentId: students[1].id, units: ['지수함수와 로그함수'], preRates: { '지수함수와 로그함수': 55 }, memo: '로그 성질 문제를 소리 내어 풀어 보기로 함', date: '2026-11-01', nextDate: '2026-11-21', itemIds: [], recheckAssessmentId: recheckId },
@@ -85,9 +96,9 @@ export function sampleData(now = new Date(), cls = '3-1'): Pick<Data, typeof SAM
     id: `demo-${cls}-q-${i + 1}`, unit, text, answer, standard: null, no: i + 1, page: 1,
     file: '수학 연습 문항 (샘플)', source: '앱 체험용 예시', status: i === 2 ? '검토 필요' : '끝남',
   }));
-  const criteria: SavedCriterion[] = TARGETS.slice(0, 2).map(([, university, unit, criterion], i) => ({
-    id: `demo-${cls}-criterion-${i + 1}`, university, unit, criterion,
-    source: { kind: 'teacher', text: '체험용 가상 대학 기준' }, savedAt: updatedAt,
+  const criteria: SavedCriterion[] = TARGETS.slice(0, 2).map(([, university, unit, program, criterion, packageId, ruleId, url, pages, checkedAt], i) => ({
+    id: `demo-${cls}-criterion-${i + 1}`, university, unit: label(unit, program), criterion,
+    source: { kind: 'unavi', packageId, university, campus: '본교', year: 2028, program, unit, round: '수시', ruleId, url, pages, checkedAt }, savedAt: updatedAt,
   }));
   return { students, assessments, mocks, targets, prescriptions, bank, criteria };
 }
