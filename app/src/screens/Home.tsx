@@ -35,6 +35,9 @@ export function Home({ onData }: { onData: () => void }) {
   const isSample = assessment?.sample || assessment?.name.endsWith('(샘플)');
   const since = schoolYearStart();
   const rx = data.prescriptions.filter(p => inClass.has(p.studentId) && p.date >= since);
+  // PRD 성공 지표 '상담 후 처방 기록 비율'. 상담 자체는 기록하지 않아 먼저 볼 학생을 상담 대상으로 센다.
+  const rxStudents = new Set(rx.map(p => p.studentId));
+  const rxDone = flagged.filter(f => rxStudents.has(f.row.studentId)).length;
   const q = (extra = '') => `?class=${cls}${extra}`;
 
   return (
@@ -64,7 +67,8 @@ export function Home({ onData }: { onData: () => void }) {
       ) : <>
         <div className="wrap home-work">
           <section className="home-focus">
-            <div className="focus-head"><div><h2>먼저 볼 학생 <strong>{flagged.length}명</strong></h2></div>
+            <div className="focus-head"><div><h2>먼저 볼 학생 <strong>{flagged.length}명</strong></h2>
+              {flagged.length > 0 && <small className="muted">이 중 올해 처방 기록 {rxDone}/{flagged.length}명 · {Math.round(rxDone / flagged.length * 100)}%</small>}</div>
               {assessment && <button className="btn primary" onClick={() => nav('/diagnosis' + q('&assessment=' + encodeURIComponent(assessment.id)))}>진단 보기 →</button>}
             </div>
             {flagged.length > 0 ? <ul className="home-roster">{flagged.slice(0, 4).map(({ row, reasons }) => {
