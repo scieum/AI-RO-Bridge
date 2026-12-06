@@ -1,0 +1,2 @@
+- 안1: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=218-3704 — 설계서 배치 그대로: 연하늘 머리 띠(제목·설명 + 학년·반 거르기 줄) 아래 흰 띠에 학번 순 한 열 목록, PC는 머리 띠 안에서 제목은 왼쪽·거르기 줄은 오른쪽으로 나누고 목록은 폭 720 왼쪽 정렬 (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=218-3780)
+- 안2: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=218-3863 — 명부 카드: 회색 띠 위 흰 카드 하나에 목록을 담고, PC는 왼쪽 연하늘 칸(폭 360)에 제목·학년·반 드롭다운·이름 가림·'학급 수능최저 차이 보기 →'를 세로로 모으고 오른쪽 카드(폭 720)는 명부만, 모바일은 머리 띠를 줄이고 링크를 카드 맨 아래에 둠 (PC: https://www.figma.com/design/fktOVgdmLdbWArdtC5GnaJ/?node-id=218-3938)

@@ -34,6 +34,8 @@ it('합친 평가를 학번의 반으로 나누고 각 반의 최근 차수에�
   assessment.difficulty = [{ target: { kind: 'class', id: '3-10' }, round: 1, rates: { 개념: 0 } }];
   const assessments = [assessment];
   expect(assessmentClasses({ assessments, students: [] })).toEqual(['3-1', '3-2', '3-10']);
+  // 모의고사 등급표만 넣은 반도 학생 목록 반에 들어간다(등급표를 넣으면 students에 들어감)
+  expect(assessmentClasses({ assessments: [], students: [{ id: '3-5-1', name: '김하나' }] })).toEqual(['3-5']);
   const first = latestRound(assessmentsForClass(assessments, '3-1')[0]);
   const second = latestRound(assessmentsForClass(assessments, '3-2')[0]);
   expect(first.rows.map(r => r.studentId)).toEqual(['3-1-2']);

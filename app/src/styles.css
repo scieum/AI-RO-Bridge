@@ -463,6 +463,30 @@ p, span, label, td, th { white-space: pre-line; word-break: keep-all; text-wrap:
 .counsel-roster a { display: flex; align-items: center; gap: 16px; min-height: 48px; border-bottom: 1px solid var(--hairline-soft); color: inherit; text-decoration: none; }
 .counsel-roster a:hover, .counsel-roster a:focus-visible { background: var(--tint); }
 .counsel-roster a span { color: #47586c; }
+/* 학생 목록(안2): PC 왼쪽 연하늘 칸 + 오른쪽 명부 카드, 모바일은 위아래로 쌓는다 */
+.students-band { min-height: calc(100vh - 65px); }
+.students-layout { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start; }
+.students-side { background: var(--tint); padding: 24px; display: grid; gap: 12px; }
+.students-side .h1 { margin: 0; }
+.students-filter { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--hairline); }
+.students-filter label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.students-filter select { border: 1px solid var(--hairline); background-color: white; font-size: 14px; font-weight: 400; }
+.students-link { margin-top: 12px; }
+.students-card { background: var(--canvas); padding: 24px; }
+.students-card .counsel-roster { max-width: none; margin-bottom: 8px; }
+.counsel-roster a { padding: 0 12px; }
+.counsel-roster a span:first-child { min-width: 5.5em; font-variant-numeric: tabular-nums; }
+.counsel-roster a span:last-child { margin-left: auto; }
+.students-empty { padding: 32px 0; text-align: center; }
+@media (max-width: 899px) {
+  .students-band { padding-top: 0; }
+  .students-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0; }
+  .students-side { padding: 20px var(--gutter); }
+  .students-filter { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-bottom: 0; border: 0; }
+  .students-filter label { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+  .students-card { margin: 0 var(--gutter); padding: 16px; }
+  .counsel-roster a { padding: 0; }
+}
 @media (max-width: 480px) {
   .work-nav .wrap { gap: 12px; overflow-x: auto; }
   .work-nav a { font-size: 14px; }
