@@ -5,6 +5,7 @@ import { canFinish, dragBox, findBoxes, mergeBoxes, sourceFromFile, splitBox, su
 import type { BankItem, FileClassification } from '../domain/types';
 import { colorIndexBoxes, crop, forgetPages, openPdf, pageCanvas, pageText } from '../pdf';
 import { useData, useSession } from '../store/session';
+import { Confirm } from '../ui';
 import { BankClassification, type Classification } from './BankClassification';
 
 /** 문항 파일 올리기(F18, P2) — runs/2026-12-04-문항은행/plan/02-spec.md. 파일은 이 기기 브라우저 안에서만 연다. */
@@ -59,6 +60,7 @@ export function Bank() {
   const [sel, setSel] = useState<string | null>(null);
   const item = fileItems.find(b => b.id === sel) ?? null;
   const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [confirmAll, setConfirmAll] = useState(false);
   const [tool, setTool] = useState<Tool>('edit');
   const [pageNo, setPageNo] = useState(1);
   const [busy, setBusy] = useState<{ page: number; total: number } | null>(null);
@@ -179,6 +181,9 @@ export function Bank() {
   const done = items.filter(b => b.status === '끝남');
   const byUnit = [...new Set(done.map(b => b.unit))].sort().map(u => [u, done.filter(b => b.unit === u).length] as const);
   const checkedItems = fileItems.filter(b => checked.has(b.id));
+  // 전체 검토 완료: 출처·단원이 채워진 검토 필요 문항만 한 번에 끝낸다. 빈 문항은 남긴다.
+  const finishable = fileItems.filter(b => b.status !== '끝남' && canFinish(b));
+  const allShownChecked = shown.length > 0 && shown.every(b => checked.has(b.id));
   const holes = cur ? scanned[cur] ?? [] : [];
 
   return (
@@ -276,7 +281,12 @@ export function Bank() {
             <h2 className="h2">문항 검토</h2>
             <p className="body-sm muted">{cur}</p>
             <div className="review-progress"><progress value={counts['검토 끝남']} max={Math.max(1, fileItems.length)} aria-label="문항 검토 진행률" />
-              <span>{fileItems.length}문항 중 {counts['검토 끝남']}개 검토 완료</span></div>
+              <span>{fileItems.length}문항 중 {counts['검토 끝남']}개 검토 완료</span>
+              {counts['검토 필요'] > 0 && !confirmAll && <button className="btn" disabled={!finishable.length} onClick={() => setConfirmAll(true)}>전체 검토 완료</button>}</div>
+            {confirmAll && <Confirm yes="모두 끝남으로 표시" onNo={() => setConfirmAll(false)} onYes={() => { setConfirmAll(false); void finish(finishable.map(b => b.id)); }}
+              text={`검토 필요 ${counts['검토 필요']}문항 중 ${finishable.length}문항을 검토 끝남으로 표시할까요?` + (counts['검토 필요'] > finishable.length ? `
+출처·단원이 빈 ${counts['검토 필요'] - finishable.length}문항은 그대로 남아요` : '')} />}
+            {counts['검토 필요'] > 0 && !finishable.length && <p className="caption muted">출처·단원을 채운 문항이 있어야 한 번에 끝낼 수 있어요</p>}
           </header>
           {holes.length > 0 && !mobile && (
             <div className="bank-page-notice">
@@ -303,7 +313,10 @@ export function Bank() {
                 </div> : !shown.length ? <div style={{ marginTop: 16 }}>
                   <p className="body-sm">검토할 문항이 없어요</p>
                   <p className="caption muted">모든 문항의 검토가 끝났어요{'\n'}검토 끝남 탭에서 다시 볼 수 있어요</p>
-                </div> : shown.map(b => (
+                </div> : <>{!mobile && <label className="qrow qall"><span className="qcheck"><input type="checkbox" checked={allShownChecked}
+                  onChange={e => setChecked(c => { const n = new Set(c); for (const b of shown) { if (e.target.checked) n.add(b.id); else n.delete(b.id); } return n; })} /></span>
+                  <span className="body-sm">{tab} 문항 모두 고르기 · {shown.length}개</span></label>}
+                {shown.map(b => (
                   <div key={b.id}>
                     <div className="qrow" aria-current={b.id === sel}>
                       {!mobile && <label className="qcheck"><input type="checkbox" aria-label={`${label(b)} 고르기`} checked={checked.has(b.id)} onChange={e => setChecked(c => { const n = new Set(c); if (e.target.checked) n.add(b.id); else n.delete(b.id); return n; })} /></label>}
@@ -315,7 +328,7 @@ export function Bank() {
                     </div>
                     {mobile && b.id === sel && <View b={b} />}
                   </div>
-                ))}
+                ))}</>}
               </div>
               {checkedItems.length > 0 && (
                 <Batch items={checkedItems} standards={standards}
